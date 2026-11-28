@@ -1,0 +1,36 @@
+---
+export interface Props {
+  title?: string;
+}
+---
+
+<header class="bg-white border-b border-gray-200 sticky top-0 z-50">
+  <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex justify-between items-center h-16">
+      <div class="flex-shrink-0 flex items-center gap-2">
+        <span class="text-xl font-bold text-blue-600">⚡</span>
+        <span class="text-xl font-bold">Personal Website</span>
+      </div>
+      <nav class="hidden md:flex space-x-6 text-sm font-medium">
+        <a
+          href="/"
+          class="text-gray-600 hover:text-blue-600 transition-colors"
+        >
+          Home
+        </a>
+        <a
+          href="/blog"
+          class="text-gray-600 hover:text-blue-600 transition-colors"
+        >
+          Blog
+        </a>
+        <a
+          href="/habits"
+          class="text-gray-600 hover:text-green-600 transition-colors"
+        >
+          Habits
+        </a>
+      </nav>
+    </div>
+  </div>
+</header>

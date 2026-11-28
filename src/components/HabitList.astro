@@ -1,0 +1,182 @@
+---
+import { getSupabase, type Habit, type Completion, getLocalHabits, getLocalCompletions } from '../lib/supabase.ts';
+
+const supabase = getSupabase();
+---
+
+<div class="space-y-4">
+  <h2 class="text-xl font-bold text-gray-900">Your habits</h2>
+
+  <div id="habits-loading" class="text-gray-500 text-sm">Loading habits...</div>
+
+  <div id="habits-list" class="hidden space-y-3">
+    {/*
+      Habits are rendered client-side via script.
+      This container is populated dynamically.
+    */}
+  </div>
+
+  <div id="habits-empty" class="hidden text-center py-8">
+    <p class="text-gray-500">No habits yet. Add your first one above!</p>
+  </div>
+</div>
+
+<script>
+  import { getSupabase, type Habit, type Completion, getLocalHabits, getLocalCompletions, saveLocalHabits, saveLocalCompletions } from '../lib/supabase.ts';
+
+  const supabase = getSupabase();
+  const loadingEl = document.getElementById('habits-loading');
+  const listEl = document.getElementById('habits-list');
+  const emptyEl = document.getElementById('habits-empty');
+
+  let habits: Habit[] = [];
+  let completions: Completion[] = [];
+
+  async function loadData() {
+    try {
+      if (supabase) {
+        const { data: h, error: hErr } = await supabase.from('habits').select('*').order('created_at');
+        const { data: c, error: cErr } = await supabase.from('completions').select('*');
+        if (hErr) throw hErr;
+        if (cErr) throw cErr;
+        habits = h || [];
+        completions = c || [];
+      } else {
+        habits = getLocalHabits();
+        completions = getLocalCompletions();
+      }
+    } catch (err) {
+      console.error('Failed to load habits:', err);
+      habits = getLocalHabits();
+      completions = getLocalCompletions();
+    } finally {
+      loadingEl?.classList.add('hidden');
+      render();
+    }
+  }
+
+  function isCompleted(habitId: string, dateStr: string): boolean {
+    return completions.some(
+      (c) => c.habit_id === habitId && c.date === dateStr
+    );
+  }
+
+  async function toggleCompletion(habitId: string, dateStr: string) {
+    const alreadyDone = isCompleted(habitId, dateStr);
+
+    if (supabase) {
+      if (alreadyDone) {
+        await supabase
+          .from('completions')
+          .delete()
+          .match({ habit_id: habitId, date: dateStr });
+      } else {
+        await supabase.from('completions').insert({
+          habit_id: habitId,
+          date: dateStr,
+          created_at: new Date().toISOString(),
+        });
+      }
+      // Refresh after mutation
+      const { data: c } = await supabase.from('completions').select('*');
+      completions = c || [];
+    } else {
+      if (alreadyDone) {
+        completions = completions.filter(
+          (c) => !(c.habit_id === habitId && c.date === dateStr)
+        );
+      } else {
+        completions = [
+          ...completions,
+          { id: crypto.randomUUID(), habit_id: habitId, date: dateStr, created_at: new Date().toISOString() },
+        ];
+      }
+      saveLocalCompletions(completions);
+    }
+
+    render();
+  }
+
+  function render() {
+    if (!listEl || !emptyEl) return;
+
+    if (habits.length === 0) {
+      emptyEl.classList.remove('hidden');
+      listEl.classList.add('hidden');
+      return;
+    }
+
+    emptyEl.classList.add('hidden');
+    listEl.classList.remove('hidden');
+
+    const today = new Date().toISOString().split('T')[0];
+    const days = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      days.push(d.toISOString().split('T')[0]);
+    }
+
+    listEl.innerHTML = habits
+      .map(
+        (habit) => `
+      <div class="border border-gray-200 rounded-lg p-4 bg-white" data-habit-id="${habit.id}">
+        <div class="flex justify-between items-start mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold px-2 py-1 rounded" style="background-color: ${habit.color}; color: white;">
+              ${habit.name}
+            </span>
+          </div>
+          <span class="text-xs text-gray-400">${new Date(habit.created_at).toLocaleDateString()}</span>
+        </div>
+        <div class="flex gap-2">
+          ${days
+            .map(
+              (date) => `
+            <button
+              type="button"
+              data-habit-id="${habit.id}"
+              data-date="${date}"
+              class="w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
+                isCompleted(habit.id, date)
+                  ? `bg-${hexToTailwind(habit.color)} text-white`
+                  : 'bg-gray-100 text-gray-400 hover:bg-gray-200'
+              } ${date === today ? 'ring-2 ring-blue-500' : ''}
+              "
+              aria-label="${habit.name} on ${date}"
+            >
+              ${isCompleted(habit.id, date) ? '✓' : ''}
+            </button>
+          `
+            )
+            .join('')}
+        </div>
+      </div>
+    `
+      )
+      .join('');
+
+    // Attach event listeners
+    listEl.querySelectorAll('button[data-habit-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const habitId = btn.getAttribute('data-habit-id')!;
+        const date = btn.getAttribute('data-date')!;
+        toggleCompletion(habitId, date);
+      });
+    });
+  }
+
+  function hexToTailwind(hex: string): string {
+    const map: Record<string, string> = {
+      '#3b82f6': 'blue-600',
+      '#10b981': 'green-600',
+      '#ef4444': 'red-600',
+      '#f59e0b': 'amber-600',
+      '#8b5cf6': 'purple-600',
+      '#ec4899': 'pink-600',
+    };
+    return map[hex] || 'blue-600';
+  }
+
+  loadData();
+</script>

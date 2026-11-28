@@ -1,0 +1,108 @@
+---
+import { getSupabase, type Habit } from '../lib/supabase.ts';
+
+const supabase = getSupabase();
+---
+
+<form
+  id="habit-form"
+  class="flex flex-col sm:flex-row gap-3 max-w-md"
+  aria-label="Add a new habit"
+>
+  <div class="flex-1 min-w-0">
+    <label for="habit-name" class="block text-sm font-medium text-gray-700 mb-1">
+      Habit name
+    </label>
+    <input
+      type="text"
+      id="habit-name"
+      name="name"
+      placeholder="e.g. Read for 20 minutes"
+      class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+      required
+      maxlength="100"
+    />
+  </div>
+
+  <div class="flex items-end gap-2">
+    <label for="habit-color" class="text-sm font-medium text-gray-700">
+      Color
+    </label>
+    <select
+      id="habit-color"
+      name="color"
+      class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white"
+    >
+      <option value="#3b82f6">Blue</option>
+      <option value="#10b981">Green</option>
+      <option value="#ef4444">Red</option>
+      <option value="#f59e0b">Amber</option>
+      <option value="#8b5cf6">Purple</option>
+      <option value="#ec4899">Pink</option>
+    </select>
+  </div>
+
+  <button
+    type="submit"
+    class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+    id="habit-submit"
+  >
+    Add
+  </button>
+</form>
+
+<div id="habit-form-message" class="mt-2 text-sm hidden"></div>
+
+<script>
+  import { getSupabase, saveLocalHabits, getLocalHabits } from '../lib/supabase.ts';
+
+  const form = document.getElementById('habit-form');
+  const messageEl = document.getElementById('habit-form-message');
+  const supabase = getSupabase();
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData(form);
+    const name = formData.get('name') as string;
+    const color = formData.get('color') as string;
+    const submitBtn = document.getElementById('habit-submit');
+
+    if (!name.trim()) return;
+
+    submitBtn?.setAttribute('disabled', 'true');
+    messageEl?.classList.add('hidden');
+    messageEl?.classList.remove('text-green-600', 'text-red-600');
+
+    try {
+      if (supabase) {
+        const { error } = await supabase.from('habits').insert({
+          name: name.trim(),
+          color,
+          created_at: new Date().toISOString(),
+        });
+        if (error) throw error;
+      } else {
+        // LocalStorage fallback
+        const habits = getLocalHabits();
+        const newHabit: Habit = {
+          id: crypto.randomUUID(),
+          name: name.trim(),
+          color,
+          created_at: new Date().toISOString(),
+        };
+        saveLocalHabits([...habits, newHabit]);
+      }
+
+      form.reset();
+      messageEl?.classList.remove('hidden', 'text-red-600');
+      messageEl?.classList.add('text-green-600');
+      messageEl.textContent = 'Habit added!';
+    } catch (err) {
+      messageEl?.classList.remove('hidden', 'text-green-600');
+      messageEl?.classList.add('text-red-600');
+      messageEl.textContent = err.message || 'Failed to add habit';
+    } finally {
+      submitBtn?.removeAttribute('disabled');
+    }
+  });
+</script>
