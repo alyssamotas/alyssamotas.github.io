@@ -6,9 +6,13 @@ import assert from 'node:assert/strict';
 import {
   addDays,
   computeStreaks,
+  heatmapWeeks,
   monthKeys,
+  monthLabelsFor,
+  parseDateKey,
   shiftMonth,
   toLocalDateKey,
+  weekStartKey,
 } from '../src/lib/habits.ts';
 
 const checks: Array<{ name: string; run: () => void }> = [];
@@ -70,6 +74,72 @@ check('shiftMonth handles year boundaries in both directions', () => {
 check('addDays crosses month and year boundaries', () => {
   assert.equal(addDays('2026-01-01', -1), '2025-12-31');
   assert.equal(addDays('2026-12-31', 1), '2027-01-01');
+});
+
+check('weekStartKey returns the Sunday of that week', () => {
+  const sunday = weekStartKey(today);
+  assert.equal(parseDateKey(sunday).getDay(), 0);
+  assert.ok(sunday <= today);
+  assert.ok(addDays(sunday, 6) >= today);
+});
+
+check('heatmapWeeks builds 52 columns of 7 Sunday-first days', () => {
+  const columns = heatmapWeeks(today);
+  assert.equal(columns.length, 52);
+  for (const column of columns) {
+    assert.equal(column.length, 7);
+    const first = column[0];
+    assert.ok(first !== null);
+    assert.equal(parseDateKey(first).getDay(), 0);
+  }
+});
+
+check('heatmapWeeks ends on today with no future days', () => {
+  const columns = heatmapWeeks(today);
+  const last = columns.at(-1) as Array<string | null>;
+  assert.ok(last.includes(today));
+  const days = columns.flat().filter((key): key is string => key !== null);
+  for (const key of days) assert.ok(key <= today, `${key} is after today`);
+  // Every null comes after the first null in the final column.
+  const firstNull = last.indexOf(null);
+  if (firstNull !== -1) {
+    assert.ok(last.slice(firstNull).every((key) => key === null));
+  }
+});
+
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// Independent of the implementation: find the 1st of each month in the grid and
+// require its label on that exact column. Deriving the expectation from the
+// column's first day would have "passed" a missing December (bug the reviewer
+// caught: a column starting Nov 29 that contains Dec 1).
+check('monthLabelsFor labels every month whose 1st is in the grid', () => {
+  const columns = heatmapWeeks(today);
+  const labels = monthLabelsFor(columns);
+  assert.equal(labels.length, 52);
+  const visible = labels.filter((label) => label !== '');
+  assert.ok(visible.length === 12 || visible.length === 13, `got ${visible.length} month labels`);
+
+  let boundaries = 0;
+  columns.forEach((column, index) => {
+    const firstOfMonth = column.find(
+      (key): key is string => key !== null && key.endsWith('-01')
+    );
+    if (!firstOfMonth) return;
+    boundaries += 1;
+    const month = Number(firstOfMonth.slice(5, 7));
+    assert.equal(labels[index], MONTH_NAMES[month - 1], `${firstOfMonth} should label column ${index}`);
+  });
+  assert.ok(boundaries >= 12, `only ${boundaries} month boundaries in the grid`);
+});
+
+check('monthLabelsFor keeps the newest month when the 1st lands mid-week', () => {
+  // 2026-12-01 is a Tuesday, so the final column starts Sunday 2026-11-29.
+  const columns = heatmapWeeks('2026-12-01');
+  const labels = monthLabelsFor(columns);
+  const decColumn = columns.findIndex((column) => column.includes('2026-12-01'));
+  assert.ok(decColumn >= 0);
+  assert.equal(labels[decColumn], 'Dec');
 });
 
 let failed = 0;

@@ -41,6 +41,15 @@ create table if not exists public.completions (
 create index if not exists completions_habit_id_idx on public.completions (habit_id);
 create index if not exists completions_date_idx on public.completions (date);
 
+-- One mood per local calendar day. Levels are ordered 1 (Awful) .. 5 (Great);
+-- the labels live in src/lib/moods.ts, not in the database.
+create table if not exists public.moods (
+  id         uuid primary key default gen_random_uuid(),
+  date       date not null unique,
+  level      smallint not null check (level between 1 and 5),
+  created_at timestamptz not null default now()
+);
+
 -- ----------------------------------------------------------------------------
 -- Grants
 --
@@ -51,12 +60,12 @@ create index if not exists completions_date_idx on public.completions (date);
 -- ----------------------------------------------------------------------------
 
 grant usage on schema public to anon, authenticated;
-grant select, insert, update, delete on public.habits, public.completions to authenticated;
+grant select, insert, update, delete on public.habits, public.completions, public.moods to authenticated;
 
 -- An earlier version of this file granted SELECT to anon. Grants are additive,
 -- so the read access must be revoked explicitly before the policies below can
 -- be the only boundary.
-revoke all on public.habits, public.completions from anon;
+revoke all on public.habits, public.completions, public.moods from anon;
 
 -- ----------------------------------------------------------------------------
 -- Row level security
@@ -64,6 +73,7 @@ revoke all on public.habits, public.completions from anon;
 
 alter table public.habits enable row level security;
 alter table public.completions enable row level security;
+alter table public.moods enable row level security;
 
 -- Owner only, for every operation including SELECT. `for all` covers reads as
 -- well as writes, so there is no separate read policy. The email claim check
@@ -74,6 +84,8 @@ drop policy if exists "habits are publicly readable" on public.habits;
 drop policy if exists "completions are publicly readable" on public.completions;
 drop policy if exists "owner writes habits" on public.habits;
 drop policy if exists "owner writes completions" on public.completions;
+drop policy if exists "moods are publicly readable" on public.moods;
+drop policy if exists "owner writes moods" on public.moods;
 
 create policy "owner reads and writes habits"
   on public.habits for all
@@ -83,6 +95,12 @@ create policy "owner reads and writes habits"
 
 create policy "owner reads and writes completions"
   on public.completions for all
+  to authenticated
+  using ((auth.jwt() ->> 'email') = 'alyssamotas22@gmail.com')
+  with check ((auth.jwt() ->> 'email') = 'alyssamotas22@gmail.com');
+
+create policy "owner reads and writes moods"
+  on public.moods for all
   to authenticated
   using ((auth.jwt() ->> 'email') = 'alyssamotas22@gmail.com')
   with check ((auth.jwt() ->> 'email') = 'alyssamotas22@gmail.com');

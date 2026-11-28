@@ -35,3 +35,6 @@ jobs:
 
       - name: Verify store fixtures
         run: node --experimental-strip-types scripts/verify-store.ts
+
+      - name: Verify contrast fixtures
+        run: node --experimental-strip-types scripts/verify-contrast.ts

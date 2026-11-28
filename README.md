@@ -4,8 +4,9 @@ A personal site with a habit tracker that actually works offline. Astro 7 + Tail
 
 ## What's here
 
-- `/` — identity page. Name, tagline, and links carry `TODO:` markers; see the Identity TODOs table in `.omc/specs/deep-interview-personal-website-habit-tracker.md`.
-- `/habits` — add, edit, and delete habits; a month grid you can page through; toggle any day; current and longest streak per habit.
+- `/` — identity page with links to the projects below.
+- `/habits` — add, edit, and delete habits; one 52-week heatmap per habit; click any day to toggle it, or use the arrow keys once a cell has focus; current and longest streak per habit.
+- `/mood` — one of five ordered moods per local day, over the same 52-week heatmap. Pick today or click any past day; clearing a day removes the entry.
 - Blog — the pages are removed; the markdown stays in `src/content/blog/`.
 
 Data lives in `localStorage` by default. No account, no network, no backend.
@@ -29,21 +30,31 @@ The dev server can run detached: `astro dev --background`, then `astro dev statu
 
 ```bash
 npm run build
-node --experimental-strip-types scripts/verify-habits.ts   # streak + local-date fixtures
-node --experimental-strip-types scripts/verify-store.ts    # store + cascade fixtures
+npm run check                                             # astro check / TypeScript
+node --experimental-strip-types scripts/verify-habits.ts   # streak, heatmap, local-date fixtures
+node --experimental-strip-types scripts/verify-store.ts    # habit + mood store fixtures
+node --experimental-strip-types scripts/verify-contrast.ts # WCAG contrast on the design tokens
 ```
 
-CI runs all three on every push and pull request.
+CI runs the build, `astro check`, and all three fixture scripts on every push and pull request.
+The contrast script parses `src/styles/global.css` directly: it reads the `:root` and `.dark`
+token blocks and composites the heatmap edge colour over every habit and mood fill in both
+themes. Edit a token and it tells you which pair broke.
 
 ## Layout
 
 | Path | Role |
 |---|---|
-| `src/lib/habits.ts` | Pure domain: local-calendar date keys, streaks, month grid. Imports nothing from Astro or Supabase, so it runs under plain Node. |
+| `src/lib/habits.ts` | Pure domain: local-calendar date keys, streaks, 52-week heatmap columns. Imports nothing from Astro or Supabase, so it runs under plain Node. |
+| `src/lib/moods.ts` | The five mood levels and their labels/colours; pure, Node-runnable. |
 | `src/lib/habit-store.ts` | One `HabitStore` interface; local and Supabase adapters behind `getHabitStore()`. |
+| `src/lib/mood-store.ts` | One `MoodStore` interface; local and Supabase adapters behind `getMoodStore()`. Signed out means no query at all. |
+| `src/lib/heatmap.ts` | Browser-only DOM builder shared by `/habits` and `/mood`. |
+| `src/lib/palette.ts` | The six habit colours offered in the form. |
 | `src/lib/auth.ts` | Magic-link sign-in, sign-out, session subscription. Inert when env is unset. |
-| `src/components/` | `HabitList`, `HabitForm`, `AuthBar` — rendering and event wiring only. |
-| `supabase/schema.sql` | Tables, RLS, owner-email write policy. Not applied by any build. |
+| `src/components/` | `HabitList`, `HabitForm`, `AuthBar`, `Header`, `Footer` — rendering and event wiring only. |
+| `src/styles/global.css` | Design tokens for both themes, neumorphic component classes, heatmap grid. The one place depth and colour live. |
+| `supabase/schema.sql` | Tables, RLS, owner-email policy for habits, completions, and moods. Not applied by any build. |
 
 ## Deploy
 

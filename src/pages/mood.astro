@@ -1,0 +1,355 @@
+---
+/**
+ * Mood tracker: one of five ordered levels per local day, over the same
+ * 52-week heatmap the habits use. Rendered client-side from the mood store;
+ * signed-out visitors see a prompt and no read is issued.
+ */
+import Layout from '../layouts/Layout.astro';
+import AuthBar from '../components/AuthBar.astro';
+---
+
+<Layout
+  title="Mood"
+  description="One mood a day, shown across the last 52 weeks."
+>
+  <div class="max-w-3xl space-y-8">
+    <div>
+      <h1 class="text-3xl font-semibold ink mb-2">Mood</h1>
+      <p class="text-sm ink-soft leading-relaxed">
+        One mood a day. Pick today below, or click any day in the grid to set, change, or clear it.
+      </p>
+    </div>
+
+    <AuthBar />
+
+    <section class="surface-card p-5 space-y-3" aria-labelledby="mood-today-heading">
+      <h2 id="mood-today-heading" class="text-xs font-semibold ink-muted uppercase tracking-wider">
+        Today
+      </h2>
+      <div id="mood-today" class="flex flex-wrap gap-2" role="group" aria-label="Today's mood"></div>
+      <p id="mood-today-note" class="text-xs ink-muted"></p>
+    </section>
+
+    <section class="surface-card p-5 space-y-4" aria-labelledby="mood-history-heading">
+      <h2 id="mood-history-heading" class="text-xs font-semibold ink-muted uppercase tracking-wider">
+        Last 52 weeks
+      </h2>
+      <p id="mood-loading" class="text-sm ink-muted">Loading moods…</p>
+      <p id="mood-locked" class="hidden text-sm ink-muted">
+        Sign in above to see your moods.
+      </p>
+      <div id="mood-heatmap" class="hidden"></div>
+      <p id="mood-status" class="hidden text-sm" role="status" aria-live="polite"></p>
+    </section>
+  </div>
+
+  <div
+    id="mood-popover"
+    class="mood-popover hidden"
+    role="dialog"
+    aria-label="Set mood for this day"
+  >
+    <p id="mood-popover-date" class="text-xs font-semibold ink-muted mb-2"></p>
+    <div id="mood-popover-levels" class="flex flex-col gap-1"></div>
+    <button
+      type="button"
+      id="mood-popover-clear"
+      class="neu-button-quiet mt-2 w-full px-2 py-1.5 text-xs text-left hidden"
+    >
+      Clear entry
+    </button>
+  </div>
+</Layout>
+
+<script>
+  import { onAuthStateChange } from '../lib/auth.ts';
+  import { buildHeatmap, captureHeatmapState, restoreHeatmapFocus } from '../lib/heatmap.ts';
+  import { heatmapWeeks, parseDateKey, toLocalDateKey } from '../lib/habits.ts';
+  import { getMoodStore, type MoodStore } from '../lib/mood-store.ts';
+  import { MOOD_LEVELS, moodDefinition, type MoodLevel } from '../lib/moods.ts';
+
+  const todayKey = toLocalDateKey();
+
+  const todayEl = document.getElementById('mood-today');
+  const todayNote = document.getElementById('mood-today-note');
+  const loadingEl = document.getElementById('mood-loading');
+  const lockedEl = document.getElementById('mood-locked');
+  const heatmapEl = document.getElementById('mood-heatmap');
+  const statusEl = document.getElementById('mood-status');
+  const popover = document.getElementById('mood-popover');
+  const popoverDate = document.getElementById('mood-popover-date');
+  const popoverLevels = document.getElementById('mood-popover-levels');
+  const popoverClear = document.getElementById('mood-popover-clear') as HTMLButtonElement | null;
+
+  let store: MoodStore | null = null;
+  let moods = new Map<string, MoodLevel>();
+  let openDate: string | null = null;
+
+  function canWrite(): boolean {
+    return store?.capabilities.canWrite ?? false;
+  }
+
+  function reportError(error: unknown): void {
+    console.error('Mood change failed:', error);
+    if (!statusEl) return;
+    // Backend messages can name tables and policies; keep them in the console.
+    statusEl.textContent = 'Could not save that mood. Try again.';
+    statusEl.classList.remove('hidden');
+  }
+
+  function clearError(): void {
+    statusEl?.classList.add('hidden');
+  }
+
+  function showLoadFailure(): void {
+    lockedEl?.classList.add('hidden');
+    if (!statusEl) return;
+    statusEl.textContent = 'Could not load your moods. Try again.';
+    statusEl.classList.remove('hidden');
+  }
+
+  function formatDay(dateKey: string): string {
+    return parseDateKey(dateKey).toLocaleDateString(undefined, {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+    });
+  }
+
+  function levelButton(def: (typeof MOOD_LEVELS)[number], selected: boolean): HTMLButtonElement {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'neu-button flex items-center gap-2 px-3 py-1.5 text-xs font-medium';
+    button.dataset.level = String(def.level);
+    button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+    if (selected) button.style.boxShadow = `inset 0 0 0 2px ${def.color}`;
+
+    const swatch = document.createElement('span');
+    swatch.className = 'inline-block h-2.5 w-2.5 rounded-full';
+    swatch.style.backgroundColor = def.color;
+
+    const label = document.createElement('span');
+    label.textContent = def.label;
+
+    button.append(swatch, label);
+    return button;
+  }
+
+  function renderTodayPicker(): void {
+    if (!todayEl) return;
+    const selected = moods.get(todayKey);
+    todayEl.replaceChildren(
+      ...MOOD_LEVELS.map((def) => {
+        const button = levelButton(def, selected === def.level);
+        button.disabled = !canWrite();
+        button.setAttribute('aria-label', `Set today's mood to ${def.label}`);
+        button.addEventListener('click', () => void save(todayKey, def.level));
+        return button;
+      })
+    );
+    if (todayNote) {
+      todayNote.textContent = selected
+        ? `Recorded as ${moodDefinition(selected).label}.`
+        : 'No mood recorded for today yet.';
+    }
+  }
+
+  function renderHeatmap(focusKey: string | null = null): void {
+    if (!heatmapEl) return;
+    const state = captureHeatmapState(heatmapEl);
+
+    heatmapEl.replaceChildren(
+      buildHeatmap({
+        columns: heatmapWeeks(todayKey),
+        fillFor: (dateKey) => {
+          const level = moods.get(dateKey);
+          return level ? moodDefinition(level).color : null;
+        },
+        labelFor: (dateKey) => {
+          const level = moods.get(dateKey);
+          return level
+            ? `Mood on ${dateKey}: ${moodDefinition(level).label}`
+            : `Mood on ${dateKey}: not set`;
+        },
+        focusKeyPrefix: 'mood:',
+        action: 'dialog',
+        disabled: !canWrite(),
+        scrollLeft: state.scrollLeft,
+        onSelect: (dateKey) => openPicker(dateKey),
+      })
+    );
+
+    restoreHeatmapFocus(heatmapEl, focusKey ?? state.focusKey);
+  }
+
+  function positionPopover(anchor: HTMLElement): void {
+    if (!popover) return;
+    const rect = anchor.getBoundingClientRect();
+    const width = popover.offsetWidth || 176;
+    const height = popover.offsetHeight || 200;
+    const left = Math.min(Math.max(8, rect.left), window.innerWidth - width - 8);
+    const top = rect.bottom + 6 + height > window.innerHeight
+      ? Math.max(8, rect.top - height - 6)
+      : rect.bottom + 6;
+    popover.style.left = `${left}px`;
+    popover.style.top = `${top}px`;
+  }
+
+  function openPicker(dateKey: string): void {
+    if (!canWrite() || !popover) return;
+    const anchor = heatmapEl?.querySelector<HTMLElement>(`[data-focus-key="mood:${dateKey}"]`);
+    openDate = dateKey;
+
+    if (popoverDate) popoverDate.textContent = formatDay(dateKey);
+    if (popoverLevels) {
+      const selected = moods.get(dateKey);
+      popoverLevels.replaceChildren(
+        ...MOOD_LEVELS.map((def) => {
+          const button = levelButton(def, selected === def.level);
+          button.setAttribute('aria-label', `Set ${formatDay(dateKey)} to ${def.label}`);
+          button.addEventListener('click', () => void save(dateKey, def.level));
+          return button;
+        })
+      );
+    }
+    popoverClear?.classList.toggle('hidden', !moods.has(dateKey));
+    popover.classList.remove('hidden');
+    if (anchor) positionPopover(anchor);
+    // The dialog sits after hundreds of cells in DOM order; move focus into it
+    // so keyboard users do not have to tab through the whole grid to reach it.
+    popoverLevels?.querySelector<HTMLButtonElement>('button')?.focus();
+  }
+
+  function closePicker(restoreFocus = true): void {
+    if (!openDate) return;
+    const dateKey = openDate;
+    openDate = null;
+    popover?.classList.add('hidden');
+    if (!restoreFocus || !heatmapEl) return;
+    const cell = heatmapEl.querySelector<HTMLElement>(`[data-focus-key="mood:${dateKey}"]`);
+    cell?.focus();
+  }
+
+  async function refresh(focusDateKey: string | null = null): Promise<void> {
+    if (!store) return;
+    if (!store.capabilities.canRead) {
+      moods = new Map();
+      showLocked();
+      return;
+    }
+    try {
+      const entries = await store.listMoods();
+      moods = new Map(entries.map((entry) => [entry.date, entry.level]));
+      clearError();
+      renderTodayPicker();
+      renderHeatmap(focusDateKey ? `mood:${focusDateKey}` : null);
+    } catch (error) {
+      console.error('Failed to load moods:', error);
+      showLoadFailure();
+    }
+  }
+
+  function showLocked(): void {
+    closePicker(false);
+    lockedEl?.classList.remove('hidden');
+    heatmapEl?.classList.add('hidden');
+    loadingEl?.classList.add('hidden');
+    if (todayEl) todayEl.replaceChildren();
+    if (todayNote) todayNote.textContent = '';
+  }
+
+  async function save(dateKey: string, level: MoodLevel): Promise<void> {
+    if (!store) return;
+    // Rebuilding the Today picker would drop focus to <body>. Remember which
+    // level button was activated so a keyboard user stays where they were.
+    const active = document.activeElement as HTMLElement | null;
+    const fromToday = Boolean(active?.closest('#mood-today'));
+    const activeLevel = fromToday ? active?.dataset.level ?? null : null;
+    try {
+      await store.setMood(dateKey, level);
+      clearError();
+      closePicker(false);
+      await refresh(fromToday ? null : dateKey);
+      if (activeLevel) {
+        todayEl?.querySelector<HTMLElement>(`[data-level="${activeLevel}"]`)?.focus();
+      }
+    } catch (error) {
+      reportError(error);
+    }
+  }
+
+  async function clear(dateKey: string): Promise<void> {
+    if (!store) return;
+    try {
+      await store.clearMood(dateKey);
+      clearError();
+      closePicker(false);
+      await refresh(dateKey);
+    } catch (error) {
+      reportError(error);
+    }
+  }
+
+  popoverClear?.addEventListener('click', () => {
+    if (openDate) void clear(openDate);
+  });
+
+  // Escape and outside clicks dismiss without writing (criterion 15).
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && openDate) {
+      event.preventDefault();
+      closePicker();
+    }
+  });
+
+  document.addEventListener('pointerdown', (event) => {
+    if (!openDate || !popover) return;
+    const target = event.target as HTMLElement | null;
+    if (!target) return;
+    if (popover.contains(target)) return;
+    if (target.closest('.heatmap-cell')) return;
+    closePicker(false);
+  });
+
+  async function init(): Promise<void> {
+    try {
+      store = await getMoodStore();
+      if (!store.capabilities.canRead) {
+        showLocked();
+        return;
+      }
+      lockedEl?.classList.add('hidden');
+      heatmapEl?.classList.remove('hidden');
+      await refresh();
+    } catch (error) {
+      // A failed store/session lookup is not the same as being signed out.
+      console.error('Failed to load moods:', error);
+      showLoadFailure();
+    } finally {
+      loadingEl?.classList.add('hidden');
+    }
+  }
+
+  // Signing in or out changes capabilities and whether reads are allowed.
+  onAuthStateChange(() => {
+    void (async () => {
+      try {
+        store = await getMoodStore();
+        if (!store.capabilities.canRead) {
+          // showLocked() also closes the day picker, which must not float over
+          // a locked page after sign-out.
+          showLocked();
+          return;
+        }
+        lockedEl?.classList.add('hidden');
+        heatmapEl?.classList.remove('hidden');
+        await refresh();
+      } catch (error) {
+        console.error('Failed to load moods:', error);
+        showLoadFailure();
+      }
+    })();
+  });
+
+  void init();
+</script>

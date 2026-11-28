@@ -125,12 +125,15 @@ export function createSupabaseStore(client: SupabaseClient, session: Session | n
     capabilities: { canRead: signedIn, canWrite: signedIn, mode: 'supabase' },
 
     async listHabits() {
+      // Signed out, anon has no grants: skip the guaranteed-refused round trip.
+      if (!signedIn) return [];
       const { data, error } = await client.from('habits').select('*').order('created_at');
       if (error) throw error;
       return (data ?? []) as Habit[];
     },
 
     async listCompletions() {
+      if (!signedIn) return [];
       const { data, error } = await client.from('completions').select('*');
       if (error) throw error;
       return (data ?? []) as Completion[];

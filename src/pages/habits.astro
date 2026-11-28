@@ -7,18 +7,21 @@ import HabitList from '../components/HabitList.astro';
 
 <Layout
   title="Habits"
-  description="Track your daily habits with a clean, persistent habit tracker."
+  description="Track daily habits across a 52-week heatmap, with streaks."
 >
-  <div class="max-w-2xl space-y-10">
+  <div class="max-w-3xl space-y-8">
     <div>
-      <h1 class="text-3xl font-semibold text-gray-900 dark:text-gray-100 mb-2">Habit Tracker</h1>
-      <p class="text-gray-500 dark:text-gray-400 text-sm leading-relaxed">
-        Track your daily habits. Data persists across devices via Supabase or localStorage in development.
+      <h1 class="text-3xl font-semibold ink mb-2">Habit Tracker</h1>
+      <p class="ink-soft text-sm leading-relaxed">
+        One row of 52 weeks per habit. Click any day to toggle it; data persists across devices via Supabase or stays in this browser.
       </p>
     </div>
 
-    <AuthBar />
-    <HabitForm />
+    <section class="surface-card p-5 space-y-4" aria-label="Account and new habit">
+      <AuthBar />
+      <HabitForm />
+    </section>
+
     <HabitList />
   </div>
 </Layout>

@@ -4,29 +4,32 @@ export interface Props {
 }
 ---
 
-<header class="bg-gray-50/80 backdrop-blur-sm sticky top-0 z-50 dark:bg-gray-900/80 transition-colors">
+<header class="surface-bar sticky top-0 z-50 transition-colors">
   <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex justify-between items-center h-14">
       <!-- Logo -->
-      <a href="/" class="text-sm font-medium text-gray-900 dark:text-gray-100 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+      <a href="/" class="text-sm font-medium ink hover:accent-text transition-colors">
         Alyssa Motas
       </a>
 
       <div class="flex items-center gap-3">
-        <nav class="hidden md:flex items-center gap-6 text-sm">
-          <a href="/" class="text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 transition-colors">
+        <nav class="hidden md:flex items-center gap-6 text-sm" aria-label="Primary">
+          <a href="/" class="ink-soft hover:ink transition-colors">
             Home
           </a>
-          <a href="/habits" class="text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 transition-colors">
+          <a href="/habits" class="ink-soft hover:ink transition-colors">
             Habits
+          </a>
+          <a href="/mood" class="ink-soft hover:ink transition-colors">
+            Mood
           </a>
         </nav>
 
-        <div class="h-4 w-px bg-gray-200 dark:bg-gray-700 hidden md:block" />
+        <div class="h-4 w-px bg-[var(--hairline)] hidden md:block" />
 
         <button
           id="theme-toggle"
-          class="p-1.5 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 transition-colors"
+          class="neu-button-quiet p-1.5"
           aria-label="Toggle dark mode"
         >
           <span id="theme-icon" class="text-sm">🌙</span>
@@ -34,7 +37,7 @@ export interface Props {
 
         <button
           id="mobile-menu-toggle"
-          class="md:hidden p-1.5 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 transition-colors"
+          class="neu-button-quiet md:hidden p-1.5"
           aria-label="Open menu"
           aria-expanded="false"
         >
@@ -47,12 +50,15 @@ export interface Props {
 
     <!-- Mobile nav -->
     <div id="mobile-menu" class="hidden md:hidden pb-4">
-      <nav class="flex flex-col gap-1 pt-2 text-sm">
-        <a href="/" class="px-2 py-1.5 rounded text-gray-500 hover:text-gray-900 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-100 dark:hover:bg-gray-800 transition-colors">
+      <nav class="flex flex-col gap-1 pt-2 text-sm" aria-label="Mobile">
+        <a href="/" class="neu-button-quiet px-2 py-1.5">
           Home
         </a>
-        <a href="/habits" class="px-2 py-1.5 rounded text-gray-500 hover:text-gray-900 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-100 dark:hover:bg-gray-800 transition-colors">
+        <a href="/habits" class="neu-button-quiet px-2 py-1.5">
           Habits
+        </a>
+        <a href="/mood" class="neu-button-quiet px-2 py-1.5">
+          Mood
         </a>
       </nav>
     </div>

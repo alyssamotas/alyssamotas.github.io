@@ -6,6 +6,243 @@
   --font-sans: 'Nunito', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
+/* Text tiers as real utilities so `hover:ink` and friends work. */
+@utility ink { color: var(--ink); }
+@utility ink-soft { color: var(--ink-soft); }
+@utility ink-muted { color: var(--ink-muted); }
+@utility accent-text { color: var(--accent); }
+@utility danger-text { color: var(--danger); }
+@utility success-text { color: var(--success); }
+
+/*
+ * Neumorphic token layer.
+ *
+ * One home for every depth and text colour. Components consume these through
+ * the authored classes below — never by reaching for raw Tailwind greys — so a
+ * theme change happens here and nowhere else. Contrast is enforced by
+ * scripts/verify-contrast.ts, which parses this file.
+ */
+:root {
+  color-scheme: light;
+
+  --surface: #eceff4;
+  --surface-raised: #f3f5f9;
+  --surface-sunken: #e3e6ec;
+
+  --ink: #191c21;
+  --ink-soft: #454b55;
+  --ink-muted: #5a616c;
+  --accent: #1d4ed8;
+  --danger: #b3261e;
+  --success: #166534;
+
+  --shadow-light: #ffffff;
+  --shadow-dark: #c5cad4;
+  --shadow-raised: 5px 5px 10px var(--shadow-dark), -5px -5px 10px var(--shadow-light);
+  --shadow-raised-sm: 3px 3px 6px var(--shadow-dark), -3px -3px 6px var(--shadow-light);
+  --shadow-inset: inset 2px 2px 5px var(--shadow-dark), inset -2px -2px 5px var(--shadow-light);
+
+  --hairline: #d3d8e0;
+  --heat-empty: #d8dde5;
+  --heat-edge: rgb(0 0 0 / 0.45);
+  --focus-ring: #1d4ed8;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --surface: #1b1e23;
+  --surface-raised: #22262c;
+  --surface-sunken: #16181c;
+
+  --ink: #e9ecf0;
+  --ink-soft: #b4bac3;
+  --ink-muted: #99a0aa;
+  --accent: #93b4ff;
+  --danger: #ffb4ab;
+  --success: #7ee2a8;
+
+  --shadow-light: #262b33;
+  --shadow-dark: #0e1013;
+  --shadow-raised: 5px 5px 12px var(--shadow-dark), -5px -5px 12px var(--shadow-light);
+  --shadow-raised-sm: 3px 3px 7px var(--shadow-dark), -3px -3px 7px var(--shadow-light);
+  --shadow-inset: inset 2px 2px 6px var(--shadow-dark), inset -2px -2px 6px var(--shadow-light);
+
+  --hairline: #30353d;
+  --heat-empty: #2b3037;
+  --heat-edge: rgb(255 255 255 / 0.5);
+  --focus-ring: #93b4ff;
+}
+
+@layer base {
+  body {
+    background-color: var(--surface);
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Surfaces. Depth, not borders, separates layers. */
+  .surface-card {
+    background-color: var(--surface-raised);
+    box-shadow: var(--shadow-raised);
+    border-radius: 0.875rem;
+  }
+
+  .surface-bar {
+    background-color: var(--surface);
+    box-shadow: 0 10px 18px -16px var(--shadow-dark);
+  }
+
+  /* Controls. */
+  .neu-button {
+    background-color: var(--surface-raised);
+    box-shadow: var(--shadow-raised-sm);
+    border-radius: 0.625rem;
+    color: var(--ink);
+    transition: box-shadow 120ms ease, transform 120ms ease;
+  }
+
+  .neu-button:hover { box-shadow: var(--shadow-raised); }
+
+  .neu-button:active {
+    box-shadow: var(--shadow-inset);
+    transform: translateY(1px);
+  }
+
+  .neu-button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  .neu-button-quiet {
+    color: var(--ink-soft);
+    border-radius: 0.5rem;
+    transition: color 120ms ease, background-color 120ms ease;
+  }
+
+  .neu-button-quiet:hover {
+    color: var(--ink);
+    background-color: var(--surface-sunken);
+  }
+
+  .neu-input {
+    background-color: var(--surface-sunken);
+    box-shadow: var(--shadow-inset);
+    border: 0;
+    border-radius: 0.625rem;
+    color: var(--ink);
+  }
+
+  .neu-input::placeholder { color: var(--ink-muted); }
+
+  /* Heatmap: 52 columns x 7 rows, scrollable, current week in view. */
+  .heatmap {
+    display: flex;
+    gap: 0.375rem;
+    align-items: flex-start;
+    max-width: 100%;
+  }
+
+  .heatmap-gutter {
+    display: grid;
+    grid-template-rows: repeat(7, 11px);
+    gap: 3px;
+    padding-top: 16px;
+    flex: none;
+  }
+
+  .heatmap-gutter span {
+    font-size: 8px;
+    line-height: 11px;
+    color: var(--ink-muted);
+  }
+
+  .heatmap-scroll {
+    overflow-x: auto;
+    max-width: 100%;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+  }
+
+  .heatmap-inner {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .heatmap-months {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 11px;
+    gap: 3px;
+    height: 13px;
+  }
+
+  .heatmap-months span {
+    font-size: 8px;
+    line-height: 13px;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    overflow: visible;
+  }
+
+  .heatmap-grid {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(7, 11px);
+    grid-auto-columns: 11px;
+    gap: 3px;
+  }
+
+  .heatmap-cell {
+    width: 11px;
+    height: 11px;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background-color: var(--heat-empty);
+    cursor: pointer;
+  }
+
+  /* The inset edge carries the filled/empty distinction even in greyscale. */
+  .heatmap-cell[data-filled="true"] {
+    box-shadow: inset 0 0 0 1px var(--heat-edge);
+  }
+
+  .heatmap-cell.is-today {
+    outline: 1.5px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .heatmap-cell:disabled {
+    cursor: default;
+    opacity: 1;
+  }
+
+  /* Future days are inert placeholders, so they must not invite a click. */
+  span.heatmap-cell {
+    cursor: default;
+  }
+
+  /* Day picker anchored to a heatmap cell. */
+  .mood-popover {
+    position: fixed;
+    z-index: 60;
+    min-width: 11rem;
+    padding: 0.75rem;
+    background-color: var(--surface-raised);
+    box-shadow: var(--shadow-raised);
+    border-radius: 0.75rem;
+  }
+}
+
 /* Custom utility for the habit tracker */
 @layer utilities {
   .scrollbar-hide {

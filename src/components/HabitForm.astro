@@ -3,6 +3,7 @@
  * Add-habit form. All persistence goes through the habit store, so the same
  * markup works for localStorage and Supabase (write-gated by session there).
  */
+import { HABIT_PALETTE } from '../lib/palette.ts';
 ---
 
 <form
@@ -11,7 +12,7 @@
   aria-label="Add a new habit"
 >
   <div class="flex-1 min-w-0">
-    <label for="habit-name" class="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wider dark:text-gray-400">
+    <label for="habit-name" class="block text-xs font-medium ink-muted mb-1.5 uppercase tracking-wider">
       Habit name
     </label>
     <input
@@ -19,33 +20,30 @@
       id="habit-name"
       name="name"
       placeholder="e.g. Read for 20 minutes"
-      class="w-full px-3 py-2 border border-gray-200 rounded-md bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100 dark:placeholder-gray-500"
+      class="neu-input w-full px-3 py-2 text-sm outline-none"
       required
       maxlength="100"
     />
   </div>
 
   <div class="flex items-end gap-2">
-    <label for="habit-color" class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+    <label for="habit-color" class="text-xs font-medium ink-muted uppercase tracking-wider">
       Color
     </label>
     <select
       id="habit-color"
       name="color"
-      class="px-3 py-2 border border-gray-200 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100"
+      class="neu-input px-3 py-2 text-sm outline-none"
     >
-      <option value="#3b82f6">Blue</option>
-      <option value="#10b981">Green</option>
-      <option value="#ef4444">Red</option>
-      <option value="#f59e0b">Amber</option>
-      <option value="#8b5cf6">Purple</option>
-      <option value="#ec4899">Pink</option>
+      {HABIT_PALETTE.map((color) => (
+        <option value={color.value}>{color.label}</option>
+      ))}
     </select>
   </div>
 
   <button
     type="submit"
-    class="px-5 py-2 bg-gray-900 text-white rounded-md hover:bg-gray-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed text-sm font-medium dark:bg-gray-100 dark:text-gray-900 dark:hover:bg-white"
+    class="neu-button px-5 py-2 text-sm font-medium"
     id="habit-submit"
   >
     Add
@@ -68,8 +66,8 @@
   function showMessage(text: string, tone: 'ok' | 'error'): void {
     if (!messageEl) return;
     messageEl.textContent = text;
-    messageEl.classList.remove('hidden', 'text-green-600', 'text-red-600');
-    messageEl.classList.add(tone === 'ok' ? 'text-green-600' : 'text-red-600');
+    messageEl.classList.remove('hidden', 'success-text', 'danger-text');
+    messageEl.classList.add(tone === 'ok' ? 'success-text' : 'danger-text');
   }
 
   async function syncWriteCapability(): Promise<void> {
@@ -110,7 +108,9 @@
       showMessage('Habit added.', 'ok');
       document.dispatchEvent(new CustomEvent('habits-changed'));
     } catch (error) {
-      showMessage(error instanceof Error ? error.message : 'Failed to add habits.', 'error');
+      // Backend messages can name tables and policies; keep them in the console.
+      console.error('Habit add failed:', error);
+      showMessage('Could not add that habit. Try again.', 'error');
     } finally {
       if (canWrite) submitBtn?.removeAttribute('disabled');
     }

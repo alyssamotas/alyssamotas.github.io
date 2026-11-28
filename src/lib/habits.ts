@@ -63,6 +63,71 @@ export function isCompletedOn(completions: Completion[], habitId: string, dateKe
   return completions.some((completion) => completion.habit_id === habitId && completion.date === dateKey);
 }
 
+const MONTH_NAMES = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+/** Sunday of the week containing a date key (weeks start on Sunday, like GitHub). */
+export function weekStartKey(dateKey: string): string {
+  return addDays(dateKey, -parseDateKey(dateKey).getDay());
+}
+
+/**
+ * Columns for a GitHub-style heatmap: `weeks` columns of 7 day keys, Sunday
+ * first, with the last column holding today. Days after today are null so the
+ * grid ends on today instead of showing the future.
+ *
+ * The spec's topology table says "53-week" once, but acceptance criterion 5 and
+ * Round 7 both say 52; this follows the criterion.
+ */
+export function heatmapWeeks(todayKey: string, weeks = 52): Array<Array<string | null>> {
+  const lastWeekStart = weekStartKey(todayKey);
+  const firstWeekStart = addDays(lastWeekStart, -(weeks - 1) * 7);
+  const columns: Array<Array<string | null>> = [];
+
+  for (let week = 0; week < weeks; week += 1) {
+    const start = addDays(firstWeekStart, week * 7);
+    const column: Array<string | null> = [];
+    for (let day = 0; day < 7; day += 1) {
+      const key = addDays(start, day);
+      column.push(key > todayKey ? null : key);
+    }
+    columns.push(column);
+  }
+
+  return columns;
+}
+
+/**
+ * Short month label on the column that contains the 1st of a month, else ''.
+ *
+ * Labelling by the column's first day loses the newest month whenever the 1st
+ * lands mid-week (e.g. a column starting Nov 29 that contains Dec 1). Looking
+ * for the 1st inside the column keeps that month in the header.
+ */
+export function monthLabelsFor(columns: Array<Array<string | null>>): string[] {
+  let previousMonth = '';
+  return columns.map((column) => {
+    let month = '';
+    for (const key of column) {
+      if (key === null) break;
+      if (key.endsWith('-01')) {
+        month = key.slice(0, 7);
+        break;
+      }
+    }
+    if (!month) {
+      const first = column.find((key): key is string => key !== null);
+      if (!first) return '';
+      month = first.slice(0, 7);
+    }
+    if (month === previousMonth) return '';
+    previousMonth = month;
+    return MONTH_NAMES[Number(month.slice(5, 7)) - 1];
+  });
+}
+
 /**
  * Current streak: consecutive completed days ending today, or ending yesterday
  * when today is not marked yet. Longest streak: the best run in history,

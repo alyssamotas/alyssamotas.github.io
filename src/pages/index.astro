@@ -4,8 +4,13 @@ import Layout from '../layouts/Layout.astro';
 const projects = [
   {
     title: 'Habit Tracker',
-    description: 'Daily habit tracker with Supabase backend and streak counters.',
+    description: 'Daily habit tracker with a 52-week heatmap, streaks, and a Supabase backend.',
     link: '/habits',
+  },
+  {
+    title: 'Mood',
+    description: 'One mood a day, shown across the same 52-week grid.',
+    link: '/mood',
   },
 ];
 
@@ -22,14 +27,14 @@ const socials = [
   <!-- Hero -->
   <section class="py-20 sm:py-28">
     <div class="max-w-2xl">
-      <h1 class="text-4xl sm:text-5xl font-semibold tracking-tight text-gray-900 dark:text-gray-100 mb-6">
-        Hi, I'm <span class="text-blue-600 dark:text-blue-400">Alyssa Motas</span>.
+      <h1 class="text-4xl sm:text-5xl font-semibold tracking-tight ink mb-6">
+        Hi, I'm <span class="accent-text">Alyssa Motas</span>.
       </h1>
-      <p class="text-lg text-gray-600 dark:text-gray-400 mb-10 leading-relaxed max-w-xl">
+      <p class="text-lg ink-soft mb-10 leading-relaxed max-w-xl">
         Developer, writer, and habit-builder. This is my little corner of the web where I share projects, thoughts, and daily progress.
       </p>
       <div class="flex items-center gap-6">
-        <a href="/habits" class="text-sm font-medium text-gray-900 dark:text-gray-100 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+        <a href="/habits" class="text-sm font-medium ink hover:accent-text transition-colors">
           Track habits
         </a>
       </div>
@@ -41,7 +46,7 @@ const socials = [
             href={s.url}
             target="_blank"
             rel="noopener noreferrer"
-            class="text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 transition-colors"
+            class="ink-muted hover:ink transition-colors"
             aria-label={s.name}
             set:html={s.icon}
           />
@@ -51,20 +56,20 @@ const socials = [
   </section>
 
   <!-- Projects -->
-  <section class="py-12 border-t border-gray-100 dark:border-gray-800">
-    <h2 class="text-sm font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-6">
+  <section class="py-12 border-t border-[var(--hairline)]">
+    <h2 class="text-sm font-medium ink-muted uppercase tracking-wider mb-6">
       Projects
     </h2>
     <div class="space-y-4">
       {projects.map((p) => (
         <a
           href={p.link}
-          class="group block py-4 border-b border-gray-100 dark:border-gray-800 last:border-0"
+          class="group block py-4 border-b border-[var(--hairline)] last:border-0"
         >
-          <h3 class="text-base font-medium text-gray-900 dark:text-gray-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+          <h3 class="text-base font-medium ink group-hover:accent-text transition-colors">
             {p.title}
           </h3>
-          <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{p.description}</p>
+          <p class="mt-1 text-sm ink-soft">{p.description}</p>
         </a>
       ))}
     </div>
