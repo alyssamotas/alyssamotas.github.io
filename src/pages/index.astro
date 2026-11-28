@@ -10,12 +10,8 @@ const projects = [
 ];
 
 const socials = [
-  // TODO(links): point GitHub at your real profile.
-  { name: 'GitHub', url: 'https://github.com', icon: '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>' },
-  // TODO(links): point Mastodon at your real profile, or delete this entry.
-  { name: 'Mastodon', url: 'https://mastodon.social', icon: '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M23.193 7.88c0-5.207-3.411-6.733-3.411-6.733C18.062.357 15.108.025 12.041 0h-.076c-3.066.025-6.02.357-7.74 1.147 0 0-3.411 1.526-3.411 6.733 0 1.193-.023 2.619.015 4.13.124 5.092.934 10.11 5.641 11.355 2.17.574 4.034.695 5.535.612 2.722-.15 4.25-.972 4.25-.972l-.09-1.975s-1.945.615-4.13.54c-2.165-.074-4.449-.233-4.799-2.891a5.5 5.5 0 01-.048-.74s2.121.517 4.814.64c1.643.075 3.187-.097 4.752-.283 3.007-.359 5.625-2.212 5.954-3.905.517-2.665.475-6.507.475-6.507z"/></svg>' },
-  // TODO(email): replace with your real contact address.
-  { name: 'Email', url: 'mailto:hello@example.com', icon: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>' },
+  { name: 'GitHub', url: 'https://github.com/alyssamotas', icon: '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>' },
+  { name: 'Email', url: 'mailto:alyssamotas22@gmail.com', icon: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>' },
 ];
 ---
 
@@ -27,10 +23,8 @@ const socials = [
   <section class="py-20 sm:py-28">
     <div class="max-w-2xl">
       <h1 class="text-4xl sm:text-5xl font-semibold tracking-tight text-gray-900 dark:text-gray-100 mb-6">
-        <!-- TODO(name): replace "Your Name" here and in Header.astro with your real name. -->
-        Hi, I'm <span class="text-blue-600 dark:text-blue-400">Your Name</span>.
+        Hi, I'm <span class="text-blue-600 dark:text-blue-400">Alyssa Motas</span>.
       </h1>
-      <!-- TODO(tagline): rewrite this one-liner so it describes you. -->
       <p class="text-lg text-gray-600 dark:text-gray-400 mb-10 leading-relaxed max-w-xl">
         Developer, writer, and habit-builder. This is my little corner of the web where I share projects, thoughts, and daily progress.
       </p>
