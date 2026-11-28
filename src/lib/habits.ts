@@ -92,15 +92,3 @@ export function computeStreaks(
 
   return { current, longest: Math.max(longest, current) };
 }
-
-/** Streaks for one habit, from its completions. */
-export function streaksForHabit(
-  completions: Completion[],
-  habitId: string,
-  todayKey: string = toLocalDateKey()
-): { current: number; longest: number } {
-  return computeStreaks(
-    completions.filter((completion) => completion.habit_id === habitId).map((completion) => completion.date),
-    todayKey
-  );
-}
