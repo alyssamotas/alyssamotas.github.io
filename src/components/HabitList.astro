@@ -1,104 +1,108 @@
 ---
-import { getSupabase, type Habit, type Completion, getLocalHabits, getLocalCompletions } from '../lib/supabase.ts';
-
-const supabase = getSupabase();
+/**
+ * Habit list: month grid, current/longest streak, inline edit, delete.
+ * Rendered client-side from the habit store. All user-provided text goes
+ * through textContent/setAttribute — never innerHTML interpolation.
+ */
 ---
 
-<div class="space-y-4">
-  <h2 class="text-xl font-bold text-gray-900">Your habits</h2>
+<section class="space-y-6" aria-labelledby="habits-heading">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 id="habits-heading" class="text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wider">
+      Your habits
+    </h2>
 
-  <div id="habits-loading" class="text-gray-500 text-sm">Loading habits...</div>
-
-  <div id="habits-list" class="hidden space-y-3">
-    {/*
-      Habits are rendered client-side via script.
-      This container is populated dynamically.
-    */}
+    <div class="flex items-center gap-2" aria-label="Month navigation">
+      <button
+        type="button"
+        id="prev-month"
+        class="w-7 h-7 rounded border border-gray-200 text-gray-500 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition-colors"
+        aria-label="Previous month"
+      >‹</button>
+      <span id="month-label" class="text-sm text-gray-600 dark:text-gray-300 min-w-32 text-center"></span>
+      <button
+        type="button"
+        id="next-month"
+        class="w-7 h-7 rounded border border-gray-200 text-gray-500 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 transition-colors"
+        aria-label="Next month"
+      >›</button>
+    </div>
   </div>
 
-  <div id="habits-empty" class="hidden text-center py-8">
-    <p class="text-gray-500">No habits yet. Add your first one above!</p>
-  </div>
-</div>
+  <p id="habits-loading" class="text-sm text-gray-400 dark:text-gray-500">Loading habits…</p>
+
+  <p id="habits-empty" class="hidden text-sm text-gray-400 dark:text-gray-500 py-6">
+    No habits yet. Add your first one above.
+  </p>
+
+  <p id="habits-status" class="hidden text-sm text-red-600 dark:text-red-400" role="status" aria-live="polite"></p>
+
+  <div id="habits-list" class="hidden space-y-4"></div>
+</section>
 
 <script>
-  import { getSupabase, type Habit, type Completion, getLocalHabits, getLocalCompletions, saveLocalHabits, saveLocalCompletions } from '../lib/supabase.ts';
+  import { getHabitStore, type HabitStore } from '../lib/habit-store.ts';
+  import { computeStreaks, monthKeys, shiftMonth, toLocalDateKey } from '../lib/habits.ts';
+  import type { Completion, Habit } from '../lib/habits.ts';
 
-  const supabase = getSupabase();
-  const loadingEl = document.getElementById('habits-loading');
+  const PALETTE: Array<{ value: string; label: string }> = [
+    { value: '#3b82f6', label: 'Blue' },
+    { value: '#10b981', label: 'Green' },
+    { value: '#ef4444', label: 'Red' },
+    { value: '#f59e0b', label: 'Amber' },
+    { value: '#8b5cf6', label: 'Purple' },
+    { value: '#ec4899', label: 'Pink' },
+  ];
+
   const listEl = document.getElementById('habits-list');
   const emptyEl = document.getElementById('habits-empty');
+  const loadingEl = document.getElementById('habits-loading');
+  const monthLabel = document.getElementById('month-label');
+  const statusEl = document.getElementById('habits-status');
 
+  function reportError(error: unknown): void {
+    console.error('Habit change failed:', error);
+    if (!statusEl) return;
+    statusEl.textContent = error instanceof Error ? error.message : 'Could not save that change.';
+    statusEl.classList.remove('hidden');
+  }
+
+  function clearError(): void {
+    statusEl?.classList.add('hidden');
+  }
+
+  const start = new Date();
+  let viewYear = start.getFullYear();
+  let viewMonth = start.getMonth() + 1;
+
+  let store: HabitStore | null = null;
   let habits: Habit[] = [];
   let completions: Completion[] = [];
+  let editingId: string | null = null;
 
-  async function loadData() {
-    try {
-      if (supabase) {
-        const { data: h, error: hErr } = await supabase.from('habits').select('*').order('created_at');
-        const { data: c, error: cErr } = await supabase.from('completions').select('*');
-        if (hErr) throw hErr;
-        if (cErr) throw cErr;
-        habits = h || [];
-        completions = c || [];
-      } else {
-        habits = getLocalHabits();
-        completions = getLocalCompletions();
-      }
-    } catch (err) {
-      console.error('Failed to load habits:', err);
-      habits = getLocalHabits();
-      completions = getLocalCompletions();
-    } finally {
-      loadingEl?.classList.add('hidden');
-      render();
-    }
+  function make<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string): HTMLElementTagNameMap[K] {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    return node;
   }
 
-  function isCompleted(habitId: string, dateStr: string): boolean {
-    return completions.some(
-      (c) => c.habit_id === habitId && c.date === dateStr
-    );
+  function canWrite(): boolean {
+    return store?.capabilities.canWrite ?? false;
   }
 
-  async function toggleCompletion(habitId: string, dateStr: string) {
-    const alreadyDone = isCompleted(habitId, dateStr);
-
-    if (supabase) {
-      if (alreadyDone) {
-        await supabase
-          .from('completions')
-          .delete()
-          .match({ habit_id: habitId, date: dateStr });
-      } else {
-        await supabase.from('completions').insert({
-          habit_id: habitId,
-          date: dateStr,
-          created_at: new Date().toISOString(),
-        });
-      }
-      // Refresh after mutation
-      const { data: c } = await supabase.from('completions').select('*');
-      completions = c || [];
-    } else {
-      if (alreadyDone) {
-        completions = completions.filter(
-          (c) => !(c.habit_id === habitId && c.date === dateStr)
-        );
-      } else {
-        completions = [
-          ...completions,
-          { id: crypto.randomUUID(), habit_id: habitId, date: dateStr, created_at: new Date().toISOString() },
-        ];
-      }
-      saveLocalCompletions(completions);
-    }
-
-    render();
+  function habitCompletions(habitId: string): Completion[] {
+    return completions.filter((completion) => completion.habit_id === habitId);
   }
 
-  function render() {
+  function render(): void {
     if (!listEl || !emptyEl) return;
+
+    if (monthLabel) {
+      monthLabel.textContent = new Date(viewYear, viewMonth - 1, 1).toLocaleDateString(undefined, {
+        month: 'long',
+        year: 'numeric',
+      });
+    }
 
     if (habits.length === 0) {
       emptyEl.classList.remove('hidden');
@@ -108,75 +112,211 @@ const supabase = getSupabase();
 
     emptyEl.classList.add('hidden');
     listEl.classList.remove('hidden');
+    listEl.replaceChildren(...habits.map(renderHabit));
+  }
 
-    const today = new Date().toISOString().split('T')[0];
-    const days = [];
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      days.push(d.toISOString().split('T')[0]);
+  function renderHabit(habit: Habit): HTMLElement {
+    const card = make('article', 'border border-gray-200 rounded-md p-4 bg-white dark:bg-gray-800 dark:border-gray-700');
+
+    if (editingId === habit.id) {
+      card.append(renderEditor(habit));
+      return card;
     }
 
-    listEl.innerHTML = habits
-      .map(
-        (habit) => `
-      <div class="border border-gray-200 rounded-lg p-4 bg-white" data-habit-id="${habit.id}">
-        <div class="flex justify-between items-start mb-3">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-bold px-2 py-1 rounded" style="background-color: ${habit.color}; color: white;">
-              ${habit.name}
-            </span>
-          </div>
-          <span class="text-xs text-gray-400">${new Date(habit.created_at).toLocaleDateString()}</span>
-        </div>
-        <div class="flex gap-2">
-          ${days
-            .map(
-              (date) => `
-            <button
-              type="button"
-              data-habit-id="${habit.id}"
-              data-date="${date}"
-              class="w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
-                isCompleted(habit.id, date)
-                  ? `bg-${hexToTailwind(habit.color)} text-white`
-                  : 'bg-gray-100 text-gray-400 hover:bg-gray-200'
-              } ${date === today ? 'ring-2 ring-blue-500' : ''}
-              "
-              aria-label="${habit.name} on ${date}"
-            >
-              ${isCompleted(habit.id, date) ? '✓' : ''}
-            </button>
-          `
-            )
-            .join('')}
-        </div>
-      </div>
-    `
-      )
-      .join('');
+    const header = make('div', 'flex items-start justify-between gap-3 mb-3');
 
-    // Attach event listeners
-    listEl.querySelectorAll('button[data-habit-id]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const habitId = btn.getAttribute('data-habit-id')!;
-        const date = btn.getAttribute('data-date')!;
-        toggleCompletion(habitId, date);
-      });
+    const identity = make('div', 'flex items-center gap-2 min-w-0');
+    const dot = make('span', 'w-2.5 h-2.5 rounded-full shrink-0');
+    dot.style.backgroundColor = habit.color;
+    const name = make('span', 'text-sm font-medium text-gray-900 dark:text-gray-100 truncate');
+    name.textContent = habit.name; // user text, never innerHTML
+    identity.append(dot, name);
+
+    const streaks = computeStreaks(
+      habitCompletions(habit.id).map((completion) => completion.date),
+      toLocalDateKey()
+    );
+    const streakText = make('span', 'text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap');
+    streakText.textContent = `${streaks.current} day streak · best ${streaks.longest}`;
+
+    const actions = make('div', 'flex items-center gap-2');
+    const editButton = make('button', 'text-xs text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 underline');
+    editButton.type = 'button';
+    editButton.textContent = 'Edit';
+    editButton.disabled = !canWrite();
+    editButton.addEventListener('click', () => {
+      editingId = habit.id;
+      render();
     });
+
+    const deleteButton = make('button', 'text-xs text-red-500 hover:text-red-700 underline');
+    deleteButton.type = 'button';
+    deleteButton.textContent = 'Delete';
+    deleteButton.disabled = !canWrite();
+    deleteButton.addEventListener('click', async () => {
+      if (!store) return;
+      if (!confirm(`Delete "${habit.name}" and its history?`)) return;
+      try {
+        await store.deleteHabit(habit.id);
+        clearError();
+        await refresh();
+      } catch (error) {
+        reportError(error);
+      }
+    });
+
+    actions.append(editButton, deleteButton);
+    header.append(identity, streakText, actions);
+    card.append(header, renderMonthGrid(habit));
+
+    return card;
   }
 
-  function hexToTailwind(hex: string): string {
-    const map: Record<string, string> = {
-      '#3b82f6': 'blue-600',
-      '#10b981': 'green-600',
-      '#ef4444': 'red-600',
-      '#f59e0b': 'amber-600',
-      '#8b5cf6': 'purple-600',
-      '#ec4899': 'pink-600',
-    };
-    return map[hex] || 'blue-600';
+  function renderMonthGrid(habit: Habit): HTMLElement {
+    const wrapper = make('div', 'space-y-1');
+
+    const weekdays = make('div', 'grid grid-cols-7 gap-1 text-[10px] uppercase tracking-wider text-gray-400 dark:text-gray-500');
+    for (const label of ['S', 'M', 'T', 'W', 'T', 'F', 'S']) {
+      const cell = make('span', 'text-center');
+      cell.textContent = label;
+      weekdays.append(cell);
+    }
+
+    const grid = make('div', 'grid grid-cols-7 gap-1');
+    const firstWeekday = new Date(viewYear, viewMonth - 1, 1).getDay();
+    for (let i = 0; i < firstWeekday; i += 1) grid.append(make('span'));
+
+    const done = new Set(habitCompletions(habit.id).map((completion) => completion.date));
+    const todayKey = toLocalDateKey();
+
+    for (const dateKey of monthKeys(viewYear, viewMonth)) {
+      const day = Number(dateKey.slice(8, 10));
+      const button = make('button', 'h-8 rounded text-xs transition-colors');
+      button.type = 'button';
+      button.textContent = String(day);
+      button.setAttribute('aria-label', `${habit.name} on ${dateKey}`);
+      button.setAttribute('aria-pressed', done.has(dateKey) ? 'true' : 'false');
+
+      if (done.has(dateKey)) {
+        button.style.backgroundColor = habit.color;
+        button.style.color = '#ffffff';
+      } else {
+        button.classList.add('bg-gray-50', 'text-gray-500', 'hover:bg-gray-100', 'dark:bg-gray-700', 'dark:text-gray-300', 'dark:hover:bg-gray-600');
+      }
+      if (dateKey === todayKey) button.classList.add('ring-1', 'ring-blue-500');
+
+      button.disabled = !canWrite();
+      button.addEventListener('click', async () => {
+        if (!store) return;
+        try {
+          await store.toggleCompletion(habit.id, dateKey);
+          completions = await store.listCompletions();
+          clearError();
+          render();
+        } catch (error) {
+          reportError(error);
+        }
+      });
+
+      grid.append(button);
+    }
+
+    wrapper.append(weekdays, grid);
+    return wrapper;
   }
 
-  loadData();
+  function renderEditor(habit: Habit): HTMLElement {
+    const form = make('form', 'flex flex-col gap-2');
+
+    const nameInput = make('input', 'w-full px-3 py-2 border border-gray-200 rounded-md bg-white dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100');
+    nameInput.type = 'text';
+    nameInput.value = habit.name;
+    nameInput.maxLength = 100;
+    nameInput.required = true;
+    nameInput.setAttribute('aria-label', 'Habit name');
+
+    const colorSelect = make('select', 'w-full px-3 py-2 border border-gray-200 rounded-md bg-white dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100');
+    colorSelect.setAttribute('aria-label', 'Habit color');
+    for (const option of PALETTE) {
+      const item = make('option');
+      item.value = option.value;
+      item.textContent = option.label;
+      if (option.value === habit.color) item.selected = true;
+      colorSelect.append(item);
+    }
+
+    const actions = make('div', 'flex items-center gap-2');
+    const save = make('button', 'px-3 py-1.5 text-xs font-medium rounded-md bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900');
+    save.type = 'submit';
+    save.textContent = 'Save';
+
+    const cancel = make('button', 'px-3 py-1.5 text-xs font-medium rounded-md border border-gray-200 dark:border-gray-700');
+    cancel.type = 'button';
+    cancel.textContent = 'Cancel';
+    cancel.addEventListener('click', () => {
+      editingId = null;
+      render();
+    });
+
+    actions.append(save, cancel);
+    form.append(nameInput, colorSelect, actions);
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!store) return;
+      const nextName = nameInput.value.trim();
+      if (!nextName) return;
+      try {
+        await store.updateHabit(habit.id, { name: nextName, color: colorSelect.value });
+        editingId = null;
+        clearError();
+        await refresh();
+      } catch (error) {
+        reportError(error);
+      }
+    });
+
+    return form;
+  }
+
+  async function refresh(): Promise<void> {
+    if (!store) return;
+    habits = await store.listHabits();
+    completions = await store.listCompletions();
+    render();
+  }
+
+  async function init(): Promise<void> {
+    try {
+      store = await getHabitStore();
+      await refresh();
+    } catch (error) {
+      console.error('Failed to load habits:', error);
+      habits = [];
+      completions = [];
+      render();
+    } finally {
+      loadingEl?.classList.add('hidden');
+    }
+  }
+
+  document.getElementById('prev-month')?.addEventListener('click', () => {
+    const next = shiftMonth(viewYear, viewMonth, -1);
+    viewYear = next.year;
+    viewMonth = next.month;
+    render();
+  });
+
+  document.getElementById('next-month')?.addEventListener('click', () => {
+    const next = shiftMonth(viewYear, viewMonth, 1);
+    viewYear = next.year;
+    viewMonth = next.month;
+    render();
+  });
+
+  document.addEventListener('habits-changed', () => {
+    void refresh();
+  });
+
+  void init();
 </script>

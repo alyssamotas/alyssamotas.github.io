@@ -1,0 +1,52 @@
+# Ralph progress — personal-website habit tracker (session 5fe6b538)
+
+Plan: .omc/plans/personal-website-habit-tracker-plan.md
+Spec: .omc/specs/deep-interview-personal-website-habit-tracker.md
+Scope: local-first build; Supabase project, schema application, and Pages deploy deferred.
+
+## US-001 — Pure domain layer
+Files: src/lib/habits.ts, scripts/verify-habits.ts, src/lib/supabase.ts (type re-export)
+- Local calendar date keys (toLocalDateKey/parseDateKey/addDays/monthKeys/shiftMonth).
+- computeStreaks: current run from today-or-yesterday, longest via sorted adjacency.
+- 9/9 fixtures pass under node --experimental-strip-types.
+Learning: node type-stripping cannot resolve `import.meta.env`; keep the domain layer free of Astro/Supabase imports and reach supabase.ts only via dynamic import.
+
+## US-002 — Store abstraction
+Files: src/lib/habit-store.ts, scripts/verify-store.ts
+- HabitStore interface; local adapter (localStorage keys preserved) and Supabase adapter gated on a session.
+- Delete cascades completions. Supabase writes throw 'Sign in to change habits.' without a session.
+- 5/5 fixtures pass.
+
+## US-003 — Auth layer
+Files: src/lib/auth.ts, src/components/AuthBar.astro, src/pages/habits.astro
+- Magic-link sign-in, sign-out, session subscription; every entry point is inert when env is unset (no network).
+
+## US-004 — HabitForm rewrite
+- Submits through store.addHabit; submit disabled with a visible reason when capabilities.canWrite is false.
+
+## US-005 — HabitList rewrite
+- Month grid with prev/next, current + longest streak per habit, toggle any day, inline edit, delete with confirm.
+- All user text via textContent; day keys via toLocalDateKey/monthKeys only. No innerHTML interpolation.
+
+## US-006 — Blog hidden
+- Refs removed from index.astro and Header.astro, build verified, then src/pages/blog.astro and src/pages/blog/[slug].astro deleted, build verified again.
+- src/content/blog/*.md and src/content.config.ts retained.
+
+## US-007 — Identity TODOs
+- TODO(name), TODO(tagline), TODO(links) x2, TODO(email) in index.astro; TODO(name) in Header.astro; OWNER_EMAIL in supabase/schema.sql. Listed in the spec's "Identity TODOs" table.
+
+## US-008 — Supabase schema artifact
+Files: supabase/schema.sql (manual-apply header)
+- habits/completions, unique(habit_id,date), on delete cascade, RLS: anon SELECT, owner-email-only writes.
+- Not applied to any database in this run.
+
+## US-009 — End-to-end local verification
+- npm run build: exit 0 (3 pages).
+- scripts/verify-habits.ts: 9/9. scripts/verify-store.ts: 5/5.
+- Greps: no toISOString().split/slice/substring day keys; no /blog links; no getCollection; no unmarked placeholders.
+- Dev server: / 200, /habits 200, /blog 404, /blog/hello-world 404.
+- dist/ size: 100K on disk (59,755 bytes).
+
+## Known follow-ups (deferred by design)
+1. Apply supabase/schema.sql manually after replacing OWNER_EMAIL.
+2. Add site/base to astro.config.mjs before a GitHub Pages project deploy; make links base-aware.
