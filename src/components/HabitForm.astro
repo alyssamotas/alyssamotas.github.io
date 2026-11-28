@@ -56,12 +56,14 @@
 
 <script>
   import { getHabitStore } from '../lib/habit-store.ts';
+  import { onAuthStateChange } from '../lib/auth.ts';
 
   const form = document.getElementById('habit-form') as HTMLFormElement | null;
   const messageEl = document.getElementById('habit-form-message');
   const submitBtn = document.getElementById('habit-submit') as HTMLButtonElement | null;
 
   let canWrite = true;
+  let hasSynced = false;
 
   function showMessage(text: string, tone: 'ok' | 'error'): void {
     if (!messageEl) return;
@@ -71,14 +73,23 @@
   }
 
   async function syncWriteCapability(): Promise<void> {
+    let next = false;
     try {
       const store = await getHabitStore();
-      canWrite = store.capabilities.canWrite;
+      next = store.capabilities.canWrite;
     } catch {
-      canWrite = false;
+      next = false;
     }
+    const becameWritable = hasSynced && !canWrite && next;
+    hasSynced = true;
+    canWrite = next;
     submitBtn?.toggleAttribute('disabled', !canWrite);
-    if (!canWrite) showMessage('Sign in to add habits.', 'error');
+    if (!canWrite) {
+      showMessage('Sign in to add habits.', 'error');
+    } else if (becameWritable) {
+      // Drop the sign-in notice now that the form is usable.
+      messageEl?.classList.add('hidden');
+    }
   }
 
   form?.addEventListener('submit', async (event) => {
@@ -103,6 +114,12 @@
     } finally {
       if (canWrite) submitBtn?.removeAttribute('disabled');
     }
+  });
+
+  // Magic-link sign-in and sign-out change the write capability. The store is
+  // created per submit, so only the button state and notice need refreshing.
+  onAuthStateChange(() => {
+    void syncWriteCapability();
   });
 
   void syncWriteCapability();

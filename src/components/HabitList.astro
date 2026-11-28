@@ -42,6 +42,7 @@
 
 <script>
   import { getHabitStore, type HabitStore } from '../lib/habit-store.ts';
+  import { onAuthStateChange } from '../lib/auth.ts';
   import { computeStreaks, monthKeys, shiftMonth, toLocalDateKey } from '../lib/habits.ts';
   import type { Completion, Habit } from '../lib/habits.ts';
 
@@ -316,6 +317,19 @@
 
   document.addEventListener('habits-changed', () => {
     void refresh();
+  });
+
+  // The store is built from the session at init. Rebuild it on every auth
+  // change so signing in or out re-enables the controls without a reload.
+  onAuthStateChange(() => {
+    void (async () => {
+      try {
+        store = await getHabitStore();
+        await refresh();
+      } catch (error) {
+        reportError(error);
+      }
+    })();
   });
 
   void init();
