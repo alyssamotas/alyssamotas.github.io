@@ -6,10 +6,11 @@
 -- runs it: there is no migration runner, no CI step, and no script that
 -- connects to a database. Review it before applying.
 --
--- Writes are limited to the owner address on the write policies below, because
--- enabling magic-link sign-in otherwise lets ANY email create an authenticated
--- session. The address must match the one you sign in with, or every write is
--- refused by RLS.
+-- Reads and writes are limited to the owner address on the policies below.
+-- Enabling magic-link sign-in otherwise lets ANY email create an authenticated
+-- session, and the anon key ships in the public site JavaScript, so an
+-- unauthenticated read would publish the whole habit history. The address must
+-- match the one you sign in with, or every query is refused by RLS.
 --
 -- Also disable "Allow new users to sign up" in Authentication -> Providers if
 -- you want sign-in restricted to accounts you created.
@@ -50,8 +51,12 @@ create index if not exists completions_date_idx on public.completions (date);
 -- ----------------------------------------------------------------------------
 
 grant usage on schema public to anon, authenticated;
-grant select on public.habits, public.completions to anon, authenticated;
-grant insert, update, delete on public.habits, public.completions to authenticated;
+grant select, insert, update, delete on public.habits, public.completions to authenticated;
+
+-- An earlier version of this file granted SELECT to anon. Grants are additive,
+-- so the read access must be revoked explicitly before the policies below can
+-- be the only boundary.
+revoke all on public.habits, public.completions from anon;
 
 -- ----------------------------------------------------------------------------
 -- Row level security
@@ -60,31 +65,23 @@ grant insert, update, delete on public.habits, public.completions to authenticat
 alter table public.habits enable row level security;
 alter table public.completions enable row level security;
 
--- Public read: anyone (anon) may SELECT.
+-- Owner only, for every operation including SELECT. `for all` covers reads as
+-- well as writes, so there is no separate read policy. The email claim check
+-- keeps any other signed-in account out; `to authenticated` keeps anon out.
+-- The `drop policy if exists` lines also remove the earlier public-read
+-- policies from databases that still carry them.
 drop policy if exists "habits are publicly readable" on public.habits;
-create policy "habits are publicly readable"
-  on public.habits for select
-  to anon, authenticated
-  using (true);
-
 drop policy if exists "completions are publicly readable" on public.completions;
-create policy "completions are publicly readable"
-  on public.completions for select
-  to anon, authenticated
-  using (true);
-
--- Writes: signed in as the owner only.
--- The email claim check keeps any signed-in account from being an owner; the
--- `to authenticated` target keeps anon out entirely.
 drop policy if exists "owner writes habits" on public.habits;
-create policy "owner writes habits"
+drop policy if exists "owner writes completions" on public.completions;
+
+create policy "owner reads and writes habits"
   on public.habits for all
   to authenticated
   using ((auth.jwt() ->> 'email') = 'alyssamotas22@gmail.com')
   with check ((auth.jwt() ->> 'email') = 'alyssamotas22@gmail.com');
 
-drop policy if exists "owner writes completions" on public.completions;
-create policy "owner writes completions"
+create policy "owner reads and writes completions"
   on public.completions for all
   to authenticated
   using ((auth.jwt() ->> 'email') = 'alyssamotas22@gmail.com')

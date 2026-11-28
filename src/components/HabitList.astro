@@ -35,6 +35,10 @@
     No habits yet. Add your first one above.
   </p>
 
+  <p id="habits-locked" class="hidden text-sm text-gray-400 dark:text-gray-500 py-6">
+    Sign in above to see your habits.
+  </p>
+
   <p id="habits-status" class="hidden text-sm text-red-600 dark:text-red-400" role="status" aria-live="polite"></p>
 
   <div id="habits-list" class="hidden space-y-4"></div>
@@ -57,6 +61,7 @@
 
   const listEl = document.getElementById('habits-list');
   const emptyEl = document.getElementById('habits-empty');
+  const lockedEl = document.getElementById('habits-locked');
   const loadingEl = document.getElementById('habits-loading');
   const monthLabel = document.getElementById('month-label');
   const statusEl = document.getElementById('habits-status');
@@ -87,6 +92,10 @@
     return node;
   }
 
+  function canRead(): boolean {
+    return store?.capabilities.canRead ?? false;
+  }
+
   function canWrite(): boolean {
     return store?.capabilities.canWrite ?? false;
   }
@@ -105,6 +114,19 @@
       });
     }
 
+    // The grid is rebuilt from scratch on every render, so the focused button
+    // is destroyed. Remember which one it was and restore focus below.
+    const focusedKey = (document.activeElement as HTMLElement | null)?.dataset.focusKey ?? null;
+
+    if (!canRead()) {
+      lockedEl?.classList.remove('hidden');
+      emptyEl.classList.add('hidden');
+      listEl.classList.add('hidden');
+      listEl.replaceChildren();
+      return;
+    }
+    lockedEl?.classList.add('hidden');
+
     if (habits.length === 0) {
       emptyEl.classList.remove('hidden');
       listEl.classList.add('hidden');
@@ -114,6 +136,15 @@
     emptyEl.classList.add('hidden');
     listEl.classList.remove('hidden');
     listEl.replaceChildren(...habits.map(renderHabit));
+
+    if (focusedKey) {
+      for (const node of listEl.querySelectorAll<HTMLElement>('[data-focus-key]')) {
+        if (node.dataset.focusKey === focusedKey) {
+          node.focus();
+          break;
+        }
+      }
+    }
   }
 
   function renderHabit(habit: Habit): HTMLElement {
@@ -197,6 +228,8 @@
       button.textContent = String(day);
       button.setAttribute('aria-label', `${habit.name} on ${dateKey}`);
       button.setAttribute('aria-pressed', done.has(dateKey) ? 'true' : 'false');
+      // Stable identity across re-renders, used to restore focus after a toggle.
+      button.dataset.focusKey = `${habit.id}:${dateKey}`;
 
       if (done.has(dateKey)) {
         button.style.backgroundColor = habit.color;
@@ -282,9 +315,21 @@
 
   async function refresh(): Promise<void> {
     if (!store) return;
-    habits = await store.listHabits();
-    completions = await store.listCompletions();
-    render();
+    if (!store.capabilities.canRead) {
+      habits = [];
+      completions = [];
+      render();
+      return;
+    }
+    try {
+      habits = await store.listHabits();
+      completions = await store.listCompletions();
+      render();
+    } catch (error) {
+      // Keep what is already on screen; surface the failure rather than
+      // leaving an unhandled rejection on the habits-changed path.
+      reportError(error);
+    }
   }
 
   async function init(): Promise<void> {
