@@ -22,6 +22,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # astro build transpiles TypeScript without checking it, so this has to
+      # run on its own or type errors reach master behind a green build.
+      - name: Typecheck
+        run: npm run check
+
       - name: Build
         run: npm run build
 
