@@ -1,16 +1,17 @@
 ---
-import { getSupabase, type Habit } from '../lib/supabase.ts';
-
-const supabase = getSupabase();
+/**
+ * Add-habit form. All persistence goes through the habit store, so the same
+ * markup works for localStorage and Supabase (write-gated by session there).
+ */
 ---
 
 <form
   id="habit-form"
-  class="flex flex-col sm:flex-row gap-3 max-w-md"
+  class="flex flex-col sm:flex-row gap-3"
   aria-label="Add a new habit"
 >
   <div class="flex-1 min-w-0">
-    <label for="habit-name" class="block text-sm font-medium text-gray-700 mb-1">
+    <label for="habit-name" class="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wider dark:text-gray-400">
       Habit name
     </label>
     <input
@@ -18,20 +19,20 @@ const supabase = getSupabase();
       id="habit-name"
       name="name"
       placeholder="e.g. Read for 20 minutes"
-      class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+      class="w-full px-3 py-2 border border-gray-200 rounded-md bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100 dark:placeholder-gray-500"
       required
       maxlength="100"
     />
   </div>
 
   <div class="flex items-end gap-2">
-    <label for="habit-color" class="text-sm font-medium text-gray-700">
+    <label for="habit-color" class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
       Color
     </label>
     <select
       id="habit-color"
       name="color"
-      class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white"
+      class="px-3 py-2 border border-gray-200 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100"
     >
       <option value="#3b82f6">Blue</option>
       <option value="#10b981">Green</option>
@@ -44,65 +45,65 @@ const supabase = getSupabase();
 
   <button
     type="submit"
-    class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+    class="px-5 py-2 bg-gray-900 text-white rounded-md hover:bg-gray-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed text-sm font-medium dark:bg-gray-100 dark:text-gray-900 dark:hover:bg-white"
     id="habit-submit"
   >
     Add
   </button>
 </form>
 
-<div id="habit-form-message" class="mt-2 text-sm hidden"></div>
+<div id="habit-form-message" class="mt-3 text-sm hidden" role="status" aria-live="polite"></div>
 
 <script>
-  import { getSupabase, saveLocalHabits, getLocalHabits } from '../lib/supabase.ts';
+  import { getHabitStore } from '../lib/habit-store.ts';
 
-  const form = document.getElementById('habit-form');
+  const form = document.getElementById('habit-form') as HTMLFormElement | null;
   const messageEl = document.getElementById('habit-form-message');
-  const supabase = getSupabase();
+  const submitBtn = document.getElementById('habit-submit') as HTMLButtonElement | null;
 
-  form?.addEventListener('submit', async (e) => {
-    e.preventDefault();
+  let canWrite = true;
+
+  function showMessage(text: string, tone: 'ok' | 'error'): void {
+    if (!messageEl) return;
+    messageEl.textContent = text;
+    messageEl.classList.remove('hidden', 'text-green-600', 'text-red-600');
+    messageEl.classList.add(tone === 'ok' ? 'text-green-600' : 'text-red-600');
+  }
+
+  async function syncWriteCapability(): Promise<void> {
+    try {
+      const store = await getHabitStore();
+      canWrite = store.capabilities.canWrite;
+    } catch {
+      canWrite = false;
+    }
+    submitBtn?.toggleAttribute('disabled', !canWrite);
+    if (!canWrite) showMessage('Sign in to add habits.', 'error');
+  }
+
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+
     const formData = new FormData(form);
-    const name = formData.get('name') as string;
-    const color = formData.get('color') as string;
-    const submitBtn = document.getElementById('habit-submit');
+    const name = String(formData.get('name') ?? '').trim();
+    const color = String(formData.get('color') ?? '#3b82f6');
+    if (!name) return;
 
-    if (!name.trim()) return;
-
-    submitBtn?.setAttribute('disabled', 'true');
+    submitBtn?.setAttribute('disabled', 'disabled');
     messageEl?.classList.add('hidden');
-    messageEl?.classList.remove('text-green-600', 'text-red-600');
 
     try {
-      if (supabase) {
-        const { error } = await supabase.from('habits').insert({
-          name: name.trim(),
-          color,
-          created_at: new Date().toISOString(),
-        });
-        if (error) throw error;
-      } else {
-        // LocalStorage fallback
-        const habits = getLocalHabits();
-        const newHabit: Habit = {
-          id: crypto.randomUUID(),
-          name: name.trim(),
-          color,
-          created_at: new Date().toISOString(),
-        };
-        saveLocalHabits([...habits, newHabit]);
-      }
-
+      const store = await getHabitStore();
+      await store.addHabit({ name, color });
       form.reset();
-      messageEl?.classList.remove('hidden', 'text-red-600');
-      messageEl?.classList.add('text-green-600');
-      messageEl.textContent = 'Habit added!';
-    } catch (err) {
-      messageEl?.classList.remove('hidden', 'text-green-600');
-      messageEl?.classList.add('text-red-600');
-      messageEl.textContent = err.message || 'Failed to add habit';
+      showMessage('Habit added.', 'ok');
+      document.dispatchEvent(new CustomEvent('habits-changed'));
+    } catch (error) {
+      showMessage(error instanceof Error ? error.message : 'Failed to add habits.', 'error');
     } finally {
-      submitBtn?.removeAttribute('disabled');
+      if (canWrite) submitBtn?.removeAttribute('disabled');
     }
   });
+
+  void syncWriteCapability();
 </script>

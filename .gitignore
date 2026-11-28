@@ -19,3 +19,8 @@ node_modules/
 # OS
 .DS_Store
 Thumbs.db
+# OMC runtime state
+.omc/
+
+# Astro cache
+.astro/

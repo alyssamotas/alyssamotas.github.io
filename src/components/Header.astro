@@ -4,33 +4,104 @@ export interface Props {
 }
 ---
 
-<header class="bg-white border-b border-gray-200 sticky top-0 z-50">
+<header class="bg-gray-50/80 backdrop-blur-sm sticky top-0 z-50 dark:bg-gray-900/80 transition-colors">
   <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="flex justify-between items-center h-16">
-      <div class="flex-shrink-0 flex items-center gap-2">
-        <span class="text-xl font-bold text-blue-600">⚡</span>
-        <span class="text-xl font-bold">Personal Website</span>
-      </div>
-      <nav class="hidden md:flex space-x-6 text-sm font-medium">
-        <a
-          href="/"
-          class="text-gray-600 hover:text-blue-600 transition-colors"
+    <div class="flex justify-between items-center h-14">
+      <!-- Logo -->
+      <a href="/" class="text-sm font-medium text-gray-900 dark:text-gray-100 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+        <!-- TODO(name): nav logo text — same name as index.astro. -->
+        Your Name
+      </a>
+
+      <div class="flex items-center gap-3">
+        <nav class="hidden md:flex items-center gap-6 text-sm">
+          <a href="/" class="text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 transition-colors">
+            Home
+          </a>
+          <a href="/habits" class="text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100 transition-colors">
+            Habits
+          </a>
+        </nav>
+
+        <div class="h-4 w-px bg-gray-200 dark:bg-gray-700 hidden md:block" />
+
+        <button
+          id="theme-toggle"
+          class="p-1.5 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 transition-colors"
+          aria-label="Toggle dark mode"
         >
+          <span id="theme-icon" class="text-sm">🌙</span>
+        </button>
+
+        <button
+          id="mobile-menu-toggle"
+          class="md:hidden p-1.5 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 transition-colors"
+          aria-label="Open menu"
+          aria-expanded="false"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile nav -->
+    <div id="mobile-menu" class="hidden md:hidden pb-4">
+      <nav class="flex flex-col gap-1 pt-2 text-sm">
+        <a href="/" class="px-2 py-1.5 rounded text-gray-500 hover:text-gray-900 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-100 dark:hover:bg-gray-800 transition-colors">
           Home
         </a>
-        <a
-          href="/blog"
-          class="text-gray-600 hover:text-blue-600 transition-colors"
-        >
-          Blog
-        </a>
-        <a
-          href="/habits"
-          class="text-gray-600 hover:text-green-600 transition-colors"
-        >
+        <a href="/habits" class="px-2 py-1.5 rounded text-gray-500 hover:text-gray-900 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-100 dark:hover:bg-gray-800 transition-colors">
           Habits
         </a>
       </nav>
     </div>
   </div>
 </header>
+
+<script>
+  const toggle = document.getElementById('theme-toggle');
+  const icon = document.getElementById('theme-icon');
+
+  function updateIcon() {
+    if (icon) {
+      icon.textContent = document.documentElement.classList.contains('dark') ? '☀️' : '🌙';
+    }
+  }
+
+  toggle?.addEventListener('click', () => {
+    const html = document.documentElement;
+    if (html.classList.contains('dark')) {
+      html.classList.remove('dark');
+      localStorage.setItem('theme', 'light');
+    } else {
+      html.classList.add('dark');
+      localStorage.setItem('theme', 'dark');
+    }
+    updateIcon();
+  });
+
+  updateIcon();
+
+  const menuToggle = document.getElementById('mobile-menu-toggle');
+  const mobileMenu = document.getElementById('mobile-menu');
+
+  menuToggle?.addEventListener('click', () => {
+    const isOpen = !mobileMenu?.classList.contains('hidden');
+    if (isOpen) {
+      mobileMenu?.classList.add('hidden');
+      menuToggle.setAttribute('aria-expanded', 'false');
+    } else {
+      mobileMenu?.classList.remove('hidden');
+      menuToggle.setAttribute('aria-expanded', 'true');
+    }
+  });
+
+  mobileMenu?.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', () => {
+      mobileMenu.classList.add('hidden');
+      menuToggle?.setAttribute('aria-expanded', 'false');
+    });
+  });
+</script>

@@ -1,0 +1,111 @@
+---
+/**
+ * Sign-in surface for the habit tracker.
+ * - Unconfigured Supabase: local-mode notice, no network.
+ * - Configured, signed out: magic-link email form.
+ * - Signed in: owner email + sign out.
+ */
+import { isConfigured } from '../lib/auth.ts';
+
+const configured = isConfigured();
+---
+
+<div
+  id="auth-root"
+  class="text-sm text-gray-500 dark:text-gray-400"
+  data-configured={configured ? 'true' : 'false'}
+>
+  <p id="auth-local-note" class={configured ? 'hidden' : ''}>
+    Local mode — habits stay in this browser. Sign-in is disabled until Supabase is configured.
+  </p>
+
+  <form id="auth-form" class={configured ? 'flex flex-col sm:flex-row gap-2 items-start sm:items-end' : 'hidden'}>
+    <div class="flex-1 min-w-0">
+      <label for="auth-email" class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5 uppercase tracking-wider">
+        Owner email
+      </label>
+      <input
+        type="email"
+        id="auth-email"
+        name="email"
+        required
+        autocomplete="email"
+        placeholder="you@example.com"
+        class="w-full px-3 py-2 border border-gray-200 rounded-md bg-white focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100"
+      />
+    </div>
+    <button
+      type="submit"
+      id="auth-submit"
+      class="px-4 py-2 text-sm font-medium rounded-md border border-gray-200 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800 transition-colors"
+    >
+      Email me a sign-in link
+    </button>
+  </form>
+
+  <div id="auth-session" class="hidden items-center gap-3">
+    <span>
+      Signed in as <span id="auth-owner-email" class="text-gray-900 dark:text-gray-100"></span>
+    </span>
+    <button
+      type="button"
+      id="auth-signout"
+      class="text-xs underline hover:text-gray-900 dark:hover:text-gray-100"
+    >
+      Sign out
+    </button>
+  </div>
+
+  <p id="auth-message" class="mt-2 hidden"></p>
+</div>
+
+<script>
+  import { getSession, isConfigured, onAuthStateChange, signInWithMagicLink, signOut } from '../lib/auth.ts';
+  import type { Session } from '@supabase/supabase-js';
+
+  const form = document.getElementById('auth-form') as HTMLFormElement | null;
+  const localNote = document.getElementById('auth-local-note');
+  const sessionRow = document.getElementById('auth-session');
+  const emailLabel = document.getElementById('auth-owner-email');
+  const message = document.getElementById('auth-message');
+  const signoutButton = document.getElementById('auth-signout');
+
+  function showMessage(text: string, tone: 'ok' | 'error'): void {
+    if (!message) return;
+    message.textContent = text;
+    message.classList.remove('hidden', 'text-green-600', 'text-red-600');
+    message.classList.add(tone === 'ok' ? 'text-green-600' : 'text-red-600');
+  }
+
+  function renderSession(session: Session | null): void {
+    const signedIn = Boolean(session);
+    form?.classList.toggle('hidden', signedIn);
+    sessionRow?.classList.toggle('hidden', !signedIn);
+    sessionRow?.classList.toggle('flex', signedIn);
+    if (emailLabel) emailLabel.textContent = session?.user?.email ?? '';
+  }
+
+  if (!isConfigured()) {
+    // Dormant: no network calls when Supabase env is absent.
+    localNote?.classList.remove('hidden');
+  } else {
+    localNote?.classList.add('hidden');
+    getSession().then(renderSession).catch(() => renderSession(null));
+    onAuthStateChange(renderSession);
+
+    form?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const email = new FormData(form).get('email') as string;
+      try {
+        await signInWithMagicLink(email.trim());
+        showMessage('Check your inbox for the sign-in link.', 'ok');
+      } catch (error) {
+        showMessage(error instanceof Error ? error.message : 'Could not send the link.', 'error');
+      }
+    });
+
+    signoutButton?.addEventListener('click', () => {
+      signOut().catch(() => showMessage('Sign out failed.', 'error'));
+    });
+  }
+</script>
