@@ -41,6 +41,19 @@ create index if not exists completions_habit_id_idx on public.completions (habit
 create index if not exists completions_date_idx on public.completions (date);
 
 -- ----------------------------------------------------------------------------
+-- Grants
+--
+-- Policies filter rows; they do not grant table access. Without these, anon and
+-- authenticated get PGRST205 ("Could not find the table in the schema cache")
+-- even though the tables exist, because PostgREST hides objects the role cannot
+-- reach. RLS is still the row-level boundary; these only open the door.
+-- ----------------------------------------------------------------------------
+
+grant usage on schema public to anon, authenticated;
+grant select on public.habits, public.completions to anon, authenticated;
+grant insert, update, delete on public.habits, public.completions to authenticated;
+
+-- ----------------------------------------------------------------------------
 -- Row level security
 -- ----------------------------------------------------------------------------
 
