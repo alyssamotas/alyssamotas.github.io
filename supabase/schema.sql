@@ -6,9 +6,10 @@
 -- runs it: there is no migration runner, no CI step, and no script that
 -- connects to a database. Review it before applying.
 --
--- Before applying, replace the placeholder OWNER_EMAIL below with the address
--- you will sign in with. Writes are limited to that address, because enabling
--- magic-link sign-in otherwise lets ANY email create an authenticated session.
+-- Writes are limited to the owner address on the write policies below, because
+-- enabling magic-link sign-in otherwise lets ANY email create an authenticated
+-- session. The address must match the one you sign in with, or every write is
+-- refused by RLS.
 --
 -- Also disable "Allow new users to sign up" in Authentication -> Providers if
 -- you want sign-in restricted to accounts you created.
@@ -66,12 +67,12 @@ drop policy if exists "owner writes habits" on public.habits;
 create policy "owner writes habits"
   on public.habits for all
   to authenticated
-  using ((auth.jwt() ->> 'email') = 'OWNER_EMAIL')
-  with check ((auth.jwt() ->> 'email') = 'OWNER_EMAIL');
+  using ((auth.jwt() ->> 'email') = 'alyssamotas22@gmail.com')
+  with check ((auth.jwt() ->> 'email') = 'alyssamotas22@gmail.com');
 
 drop policy if exists "owner writes completions" on public.completions;
 create policy "owner writes completions"
   on public.completions for all
   to authenticated
-  using ((auth.jwt() ->> 'email') = 'OWNER_EMAIL')
-  with check ((auth.jwt() ->> 'email') = 'OWNER_EMAIL');
+  using ((auth.jwt() ->> 'email') = 'alyssamotas22@gmail.com')
+  with check ((auth.jwt() ->> 'email') = 'alyssamotas22@gmail.com');
