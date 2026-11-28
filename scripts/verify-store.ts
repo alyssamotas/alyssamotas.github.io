@@ -3,7 +3,7 @@
  * Run: node --experimental-strip-types scripts/verify-store.ts
  */
 import assert from 'node:assert/strict';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import {
   COMPLETIONS_KEY,
   HABITS_KEY,
@@ -28,6 +28,8 @@ const check = (name: string, run: () => Promise<void>) => void checks.push({ nam
 check('local store persists under the documented keys', async () => {
   const storage = memoryStorage();
   const store = createLocalStore(storage);
+  assert.equal(store.capabilities.canRead, true);
+  assert.equal(store.capabilities.canWrite, true);
   await store.addHabit({ name: 'Read', color: '#3b82f6' });
   assert.equal((await store.listHabits()).length, 1);
   const keys = Object.keys(storage.dump());
@@ -64,12 +66,19 @@ check('local store updates name and color', async () => {
   assert.equal(updated.color, '#8b5cf6');
 });
 
-check('supabase store refuses writes without a session', async () => {
+check('supabase store refuses reads and writes without a session', async () => {
   const store = createSupabaseStore({} as SupabaseClient, null);
+  assert.equal(store.capabilities.canRead, false);
   assert.equal(store.capabilities.canWrite, false);
   await assert.rejects(() => store.addHabit({ name: 'Nope', color: '#000000' }), /Sign in/);
   await assert.rejects(() => store.deleteHabit('any'), /Sign in/);
   await assert.rejects(() => store.toggleCompletion('any', '2026-11-28'), /Sign in/);
+});
+
+check('supabase store permits reads and writes with a session', async () => {
+  const store = createSupabaseStore({} as SupabaseClient, {} as Session);
+  assert.equal(store.capabilities.canRead, true);
+  assert.equal(store.capabilities.canWrite, true);
 });
 
 let failed = 0;

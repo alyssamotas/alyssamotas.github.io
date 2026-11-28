@@ -16,6 +16,8 @@ export const HABITS_KEY = 'personal_website_habits';
 export const COMPLETIONS_KEY = 'personal_website_habits_completions';
 
 export interface StoreCapabilities {
+  /** False when reads are refused, e.g. signed out of the owner-only Supabase tables. */
+  canRead: boolean;
   canWrite: boolean;
   mode: 'local' | 'supabase';
 }
@@ -62,7 +64,7 @@ export function createLocalStore(storage: KeyValueStorage | null = defaultStorag
   const readCompletions = (): Completion[] => readJson<Completion[]>(storage, COMPLETIONS_KEY, []);
 
   return {
-    capabilities: { canWrite: true, mode: 'local' },
+    capabilities: { canRead: true, canWrite: true, mode: 'local' },
 
     async listHabits() {
       return readHabits();
@@ -108,19 +110,19 @@ export function createLocalStore(storage: KeyValueStorage | null = defaultStorag
 }
 
 /**
- * Supabase-backed store. The session is the write boundary: without it every
- * mutation is refused before any request is made. RLS is the server-side
- * enforcement once the schema is applied.
+ * Supabase-backed store. The session is the boundary for both reads and writes:
+ * the tables are owner-only, so a signed-out visitor cannot see habits either.
+ * RLS is the server-side enforcement once the schema is applied.
  */
 export function createSupabaseStore(client: SupabaseClient, session: Session | null): HabitStore {
-  const canWrite = Boolean(session);
+  const signedIn = Boolean(session);
 
   function requireSession(): void {
-    if (!canWrite) throw new Error('Sign in to change habits.');
+    if (!signedIn) throw new Error('Sign in to change habits.');
   }
 
   return {
-    capabilities: { canWrite, mode: 'supabase' },
+    capabilities: { canRead: signedIn, canWrite: signedIn, mode: 'supabase' },
 
     async listHabits() {
       const { data, error } = await client.from('habits').select('*').order('created_at');
