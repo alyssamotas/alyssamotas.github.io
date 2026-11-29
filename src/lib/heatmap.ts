@@ -6,6 +6,7 @@
  * monthLabelsFor) lives in habits.ts and is what the Node fixtures exercise.
  * Both /habits and /mood render through this one function.
  */
+import { deriveEdge } from './contrast.ts';
 import { monthLabelsFor, toLocalDateKey } from './habits.ts';
 
 const WEEKDAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -78,6 +79,13 @@ export function buildHeatmap(options: HeatmapOptions): HTMLElement {
   const todayKey = toLocalDateKey();
   const prefix = options.focusKeyPrefix ?? '';
   const dialog = options.action === 'dialog';
+
+  // Arbitrary habit colours need a per-cell edge that stays legible against
+  // the empty cell in the active theme. Tokens are read at render time; the
+  // pages re-render when the theme toggles so the edge follows the theme.
+  const styles = getComputedStyle(document.documentElement);
+  const edgeToken = styles.getPropertyValue('--heat-edge').trim() || 'rgb(0 0 0 / 0.45)';
+  const emptyToken = styles.getPropertyValue('--heat-empty').trim() || '#d8dde5';
 
   const wrapper = document.createElement('div');
   wrapper.className = 'heatmap';
@@ -184,7 +192,10 @@ export function buildHeatmap(options: HeatmapOptions): HTMLElement {
       } else {
         cell.setAttribute('aria-pressed', fill ? 'true' : 'false');
       }
-      if (fill) cell.style.backgroundColor = fill;
+      if (fill) {
+        cell.style.backgroundColor = fill;
+        cell.style.boxShadow = `inset 0 0 0 1px ${deriveEdge(fill, edgeToken, emptyToken)}`;
+      }
       if (dateKey === todayKey) {
         cell.classList.add('is-today');
         todayCell = cell;

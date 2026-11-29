@@ -311,6 +311,13 @@ import AuthBar from '../components/AuthBar.astro';
     closePicker(false);
   });
 
+  // Cell edges are derived from the active theme tokens; redraw on toggle.
+  document.addEventListener('theme-changed', () => {
+    if (!store) return;
+    renderTodayPicker();
+    renderHeatmap();
+  });
+
   async function init(): Promise<void> {
     try {
       store = await getMoodStore();

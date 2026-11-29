@@ -85,6 +85,8 @@ export interface Props {
       localStorage.setItem('theme', 'dark');
     }
     updateIcon();
+    // Heatmap cell edges are derived from the active theme tokens.
+    document.dispatchEvent(new CustomEvent('theme-changed'));
   });
 
   updateIcon();

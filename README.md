@@ -38,8 +38,8 @@ node --experimental-strip-types scripts/verify-contrast.ts # WCAG contrast on th
 
 CI runs the build, `astro check`, and all three fixture scripts on every push and pull request.
 The contrast script parses `src/styles/global.css` directly: it reads the `:root` and `.dark`
-token blocks and composites the heatmap edge colour over every habit and mood fill in both
-themes. Edit a token and it tells you which pair broke.
+token blocks, then derives a compliant cell edge for every palette, mood, and swept hex fill
+in both themes. Edit a token or add a colour and it tells you which pair broke.
 
 ## Layout
 
