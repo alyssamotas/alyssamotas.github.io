@@ -1,6 +1,6 @@
-# personal-website
+# Redivonaut
 
-A personal site with a habit tracker that actually works offline. Astro 7 + Tailwind 4, static output, no server routes.
+Redivonaut is a personal site with a habit tracker that actually works offline. Astro 7 + Tailwind 4, static output, no server routes.
 
 ## What's here
 

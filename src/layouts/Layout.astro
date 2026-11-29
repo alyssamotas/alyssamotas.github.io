@@ -12,9 +12,9 @@ export interface Props {
 
 const { title, description, type = 'website', image } = Astro.props;
 
-const siteName = 'Personal Website';
+const siteName = 'Redivonaut';
 const pageTitle = title ? `${title} • ${siteName}` : siteName;
-const pageDesc = description ?? 'A personal website for projects, thoughts, and habit tracking — built with Astro, Tailwind CSS, and Supabase.';
+const pageDesc = description ?? 'Redivonaut — a personal website for projects, thoughts, and habit tracking.';
 const pageUrl = Astro.url.toString();
 const ogImage = image ?? Astro.url.origin + '/og-image.png';
 ---
