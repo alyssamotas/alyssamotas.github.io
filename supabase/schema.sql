@@ -12,7 +12,7 @@
 -- unauthenticated read would publish the whole habit history. The address must
 -- match the one you sign in with, or every query is refused by RLS.
 --
--- Also disable \"Allow new users to sign up\" in Authentication -> Providers if
+-- Also disable "Allow new users to sign up" in Authentication -> Providers if
 -- you want sign-in restricted to accounts you created.
 -- ===========================================================================
 --
@@ -55,12 +55,6 @@ create table if not exists public.moods (
 -- Grants
 --
 --
--- Policies filter rows; they do not grant table access. Without these, anon and
--- authenticated get PGRST205 (\"Could not find the table in the schema cache\")
--- even though the tables exist, because PostgREST hides objects the role cannot
--- reach. RLS is still the row-level boundary; these only open the door.
--- ----------------------------------------------------------------------------
---
 grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on public.habits, public.completions, public.moods to authenticated;
 --
@@ -85,30 +79,30 @@ alter table public.moods enable row level security;
 -- The `drop policy if exists` lines also remove the earlier public-read
 -- policies from databases that still carry them.
 --
-drop policy if exists \"habits are publicly readable\" on public.habits;
-drop policy if exists \"completions are publicly readable\" on public.completions;
-drop policy if exists \"owner writes habits\" on public.habits;
-drop policy if exists \"owner writes completions\" on public.completions;
-drop policy if exists \"moods are publicly readable\" on public.moods;
-drop policy if exists \"owner writes moods\" on public.moods;
+drop policy if exists "habits are publicly readable" on public.habits;
+drop policy if exists "completions are publicly readable" on public.completions;
+drop policy if exists "owner writes habits" on public.habits;
+drop policy if exists "owner writes completions" on public.completions;
+drop policy if exists "moods are publicly readable" on public.moods;
+drop policy if exists "owner writes moods" on public.moods;
 --
 --
-create policy \"owner reads and writes habits\"
+create policy "owner reads and writes habits"
   on public.habits for all
   to authenticated
-  using ((auth.jwt() ->> 'email') = 'TODO(OWNER_EMAIL): alyssamotas22@gmail.com')
-  with check ((auth.jwt() ->> 'email') = 'TODO(OWNER_EMAIL): alyssamotas22@gmail.com');
+  using ((auth.jwt() ->> 'email') = 'alyssamotas22@gmail.com')
+  with check ((auth.jwt() ->> 'email') = 'alyssamotas22@gmail.com');
 --
 --
-create policy \"owner reads and writes completions\"
+create policy "owner reads and writes completions"
   on public.completions for all
   to authenticated
-  using ((auth.jwt() ->> 'email') = 'TODO(OWNER_EMAIL): alyssamotas22@gmail.com')
-  with check ((auth.jwt() ->> 'email') = 'TODO(OWNER_EMAIL): alyssamotas22@gmail.com');
+  using ((auth.jwt() ->> 'email') = 'alyssamotas22@gmail.com')
+  with check ((auth.jwt() ->> 'email') = 'alyssamotas22@gmail.com');
 --
 --
-create policy \"owner reads and writes moods\"
+create policy "owner reads and writes moods"
   on public.moods for all
   to authenticated
-  using ((auth.jwt() ->> 'email') = 'TODO(OWNER_EMAIL): alyssamotas22@gmail.com')
-  with check ((auth.jwt() ->> 'email') = 'TODO(OWNER_EMAIL): alyssamotas22@gmail.com');
+  using ((auth.jwt() ->> 'email') = 'alyssamotas22@gmail.com')
+  with check ((auth.jwt() ->> 'email') = 'alyssamotas22@gmail.com');
