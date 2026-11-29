@@ -206,32 +206,13 @@
   .heatmap-scroll {
     overflow-x: auto;
     max-width: 100%;
-    padding-bottom: 6px;
-    /* Keep the grid clean; reveal the scrollbar only when it is being used. */
+    padding-bottom: 2px;
+    /* Scrolling stays available by wheel, touch, and arrow keys; no bar. */
     scrollbar-width: none;
   }
 
-  .heatmap-scroll:hover,
-  .heatmap-scroll:focus-within {
-    scrollbar-width: thin;
-    scrollbar-color: var(--hairline) transparent;
-  }
-
-  .heatmap-scroll::-webkit-scrollbar { height: 0; }
-
-  .heatmap-scroll:hover::-webkit-scrollbar,
-  .heatmap-scroll:focus-within::-webkit-scrollbar { height: 6px; }
-
-  .heatmap-scroll::-webkit-scrollbar-track { background: transparent; }
-
-  .heatmap-scroll::-webkit-scrollbar-thumb {
-    background-color: transparent;
-    border-radius: 999px;
-  }
-
-  .heatmap-scroll:hover::-webkit-scrollbar-thumb,
-  .heatmap-scroll:focus-within::-webkit-scrollbar-thumb {
-    background-color: var(--hairline);
+  .heatmap-scroll::-webkit-scrollbar {
+    display: none;
   }
 
   .heatmap-inner {
