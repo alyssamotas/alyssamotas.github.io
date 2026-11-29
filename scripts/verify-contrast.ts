@@ -69,6 +69,7 @@ for (const theme of [
   const sweptHex = [
     '#000000', '#ffffff', '#111111', '#767676', '#cccccc',
     '#00ff00', '#ff00ff', '#00ffff', '#123456', '#fedcba',
+    '#ffffff80', '#00000080', '#12345680',
   ];
   const fills = [
     ...HABIT_PALETTE.map((colour) => ({ name: `habit ${colour.label}`, value: colour.value })),
@@ -79,7 +80,8 @@ for (const theme of [
   for (const fill of fills) {
     check(`${theme.name}: ${fill.name} (${fill.value}) derived edge on empty >= 3:1`, () => {
       const derived = deriveEdge(fill.value, edgeToken, emptyToken);
-      const edge = composite(parseColor(derived), parseColor(fill.value));
+      const effectiveFill = composite(parseColor(fill.value), heatEmpty);
+      const edge = composite(parseColor(derived), effectiveFill);
       const ratio = contrast(edge, heatEmpty);
       assert.ok(ratio >= 3, `${fill.name} edge is ${ratio.toFixed(2)}:1`);
     });
