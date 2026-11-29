@@ -167,7 +167,7 @@
     streakText.textContent = `${streaks.current} day streak · best ${streaks.longest}`;
 
     const actions = make('div', 'flex items-center gap-2');
-    const editButton = make('button', 'text-xs ink-muted hover:ink underline');
+    const editButton = make('button', 'habit-action');
     editButton.type = 'button';
     editButton.textContent = 'Edit';
     editButton.disabled = !canWrite();
@@ -176,7 +176,7 @@
       render();
     });
 
-    const deleteButton = make('button', 'text-xs ink-muted hover:ink underline');
+    const deleteButton = make('button', 'habit-action habit-action--danger');
     deleteButton.type = 'button';
     deleteButton.textContent = 'Delete';
     deleteButton.disabled = !canWrite();
