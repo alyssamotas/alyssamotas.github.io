@@ -7,6 +7,7 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   // User site: published at the domain root, so no `base`.
   site: 'https://redivonaut.github.io',
+  base: '/',
   integrations: [mdx()],
   vite: {
     plugins: [tailwindcss()]
