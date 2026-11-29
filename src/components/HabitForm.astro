@@ -3,7 +3,6 @@
  * Add-habit form. All persistence goes through the habit store, so the same
  * markup works for localStorage and Supabase (write-gated by session there).
  */
-import { HABIT_PALETTE } from '../lib/palette.ts';
 ---
 
 <form
@@ -30,15 +29,7 @@ import { HABIT_PALETTE } from '../lib/palette.ts';
     <label for="habit-color" class="text-xs font-medium ink-muted uppercase tracking-wider">
       Color
     </label>
-    <select
-      id="habit-color"
-      name="color"
-      class="neu-input px-3 py-2 text-sm outline-none"
-    >
-      {HABIT_PALETTE.map((color) => (
-        <option value={color.value}>{color.label}</option>
-      ))}
-    </select>
+    <div id="habit-color-picker"></div>
   </div>
 
   <button
@@ -55,10 +46,14 @@ import { HABIT_PALETTE } from '../lib/palette.ts';
 <script>
   import { getHabitStore } from '../lib/habit-store.ts';
   import { onAuthStateChange } from '../lib/auth.ts';
+  import { buildColorPicker } from '../lib/color-picker.ts';
+  import { isValidHex } from '../lib/contrast.ts';
 
   const form = document.getElementById('habit-form') as HTMLFormElement | null;
   const messageEl = document.getElementById('habit-form-message');
   const submitBtn = document.getElementById('habit-submit') as HTMLButtonElement | null;
+  const colorPickerHost = document.getElementById('habit-color-picker');
+  if (colorPickerHost) colorPickerHost.append(buildColorPicker('#3b82f6', 'habit-color').element);
 
   let canWrite = true;
   let hasSynced = false;
@@ -97,6 +92,10 @@ import { HABIT_PALETTE } from '../lib/palette.ts';
     const name = String(formData.get('name') ?? '').trim();
     const color = String(formData.get('color') ?? '#3b82f6');
     if (!name) return;
+    if (!isValidHex(color)) {
+      showMessage('Choose a valid colour.', 'error');
+      return;
+    }
 
     submitBtn?.setAttribute('disabled', 'disabled');
     messageEl?.classList.add('hidden');

@@ -39,7 +39,7 @@
   } from '../lib/heatmap.ts';
   import { computeStreaks, heatmapWeeks, toLocalDateKey } from '../lib/habits.ts';
   import type { Completion, Habit } from '../lib/habits.ts';
-  import { HABIT_PALETTE } from '../lib/palette.ts';
+  import { buildColorPicker } from '../lib/color-picker.ts';
 
   const listEl = document.getElementById('habits-list');
   const emptyEl = document.getElementById('habits-empty');
@@ -220,15 +220,7 @@
     nameInput.required = true;
     nameInput.setAttribute('aria-label', 'Habit name');
 
-    const colorSelect = make('select', 'neu-input w-full px-3 py-2 text-sm');
-    colorSelect.setAttribute('aria-label', 'Habit color');
-    for (const option of HABIT_PALETTE) {
-      const item = make('option');
-      item.value = option.value;
-      item.textContent = option.label;
-      if (option.value === habit.color) item.selected = true;
-      colorSelect.append(item);
-    }
+    const colorPicker = buildColorPicker(habit.color);
 
     const actions = make('div', 'flex items-center gap-2');
     const save = make('button', 'neu-button px-3 py-1.5 text-xs font-medium');
@@ -244,7 +236,7 @@
     });
 
     actions.append(save, cancel);
-    form.append(nameInput, colorSelect, actions);
+    form.append(nameInput, colorPicker.element, actions);
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -252,7 +244,7 @@
       const nextName = nameInput.value.trim();
       if (!nextName) return;
       try {
-        await store.updateHabit(habit.id, { name: nextName, color: colorSelect.value });
+        await store.updateHabit(habit.id, { name: nextName, color: colorPicker.input.value });
         editingId = null;
         clearError();
         await refresh();
@@ -301,6 +293,11 @@
 
   document.addEventListener('habits-changed', () => {
     void refresh();
+  });
+
+  // Cell edges are derived from the active theme tokens; redraw on toggle.
+  document.addEventListener('theme-changed', () => {
+    render();
   });
 
   // The store is built from the session at init. Rebuild it on every auth
