@@ -48,12 +48,15 @@
   import { onAuthStateChange } from '../lib/auth.ts';
   import { buildColorPicker } from '../lib/color-picker.ts';
   import { isValidHex } from '../lib/contrast.ts';
+  import { HABIT_PALETTE } from '../lib/palette.ts';
 
   const form = document.getElementById('habit-form') as HTMLFormElement | null;
   const messageEl = document.getElementById('habit-form-message');
   const submitBtn = document.getElementById('habit-submit') as HTMLButtonElement | null;
   const colorPickerHost = document.getElementById('habit-color-picker');
-  if (colorPickerHost) colorPickerHost.append(buildColorPicker('#3b82f6', 'habit-color').element);
+  if (colorPickerHost) {
+    colorPickerHost.append(buildColorPicker(HABIT_PALETTE[0].value, 'habit-color').element);
+  }
 
   let canWrite = true;
   let hasSynced = false;
@@ -90,7 +93,7 @@
 
     const formData = new FormData(form);
     const name = String(formData.get('name') ?? '').trim();
-    const color = String(formData.get('color') ?? '#3b82f6');
+    const color = String(formData.get('color') ?? HABIT_PALETTE[0].value);
     if (!name) return;
     if (!isValidHex(color)) {
       showMessage('Choose a valid colour.', 'error');

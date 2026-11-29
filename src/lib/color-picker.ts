@@ -1,6 +1,6 @@
 /**
- * BROWSER ONLY: native colour input plus the existing palette as quick picks.
- * Shared by the create form and the inline editor so both flows stay identical.
+ * BROWSER ONLY: a colour chip that opens one panel with the native colour
+ * input, the default palette, and the current hex. Shared by create and edit.
  */
 import { normalizeHex } from './contrast.ts';
 import { HABIT_PALETTE } from './palette.ts';
@@ -16,18 +16,38 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string)
   return node;
 }
 
-export function buildColorPicker(initial: string, inputId?: string): ColorPicker {
-  const element = make('div', 'flex flex-wrap items-center gap-1.5');
+export function buildColorPicker(initial: string, chipId?: string): ColorPicker {
+  const element = make('div', 'relative inline-flex items-center');
 
-  const input = make('input', 'neu-input h-9 w-9 cursor-pointer p-0.5');
+  const chip = make('button', 'neu-button h-10 w-10 shrink-0 rounded-lg p-1');
+  chip.type = 'button';
+  chip.setAttribute('aria-label', 'Choose habit colour');
+  chip.setAttribute('aria-haspopup', 'dialog');
+  chip.setAttribute('aria-expanded', 'false');
+  if (chipId) chip.id = chipId;
+  const chipColor = make('span', 'block h-full w-full rounded-md');
+  chip.append(chipColor);
+
+  const panel = make(
+    'div',
+    'absolute left-0 top-full z-50 mt-2 hidden w-52 rounded-xl border border-[var(--hairline)] bg-[var(--surface-raised)] p-3 shadow-lg'
+  );
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-label', 'Habit colour options');
+
+  const customLabel = make('label', 'block text-xs font-medium ink-muted uppercase tracking-wider');
+  customLabel.textContent = 'Custom';
+  const input = make('input', 'neu-input mt-2 h-12 w-full cursor-pointer p-0.5');
   input.type = 'color';
   input.name = 'color';
   input.value = normalizeHex(initial, HABIT_PALETTE[0].value);
-  input.setAttribute('aria-label', 'Habit color');
-  if (inputId) input.id = inputId;
+  input.setAttribute('aria-label', 'Custom habit colour');
 
+  const defaultLabel = make('p', 'mt-3 text-xs font-medium ink-muted uppercase tracking-wider');
+  defaultLabel.textContent = 'Defaults';
+  const swatchRow = make('div', 'mt-2 flex flex-wrap gap-2');
   const swatches = HABIT_PALETTE.map((option) => {
-    const button = make('button', 'h-6 w-6 rounded-full border border-[var(--hairline)]');
+    const button = make('button', 'h-8 w-8 rounded-full border border-[var(--hairline)]');
     button.type = 'button';
     button.dataset.color = option.value;
     button.title = option.label;
@@ -35,9 +55,16 @@ export function buildColorPicker(initial: string, inputId?: string): ColorPicker
     button.style.backgroundColor = option.value;
     return button;
   });
+  swatchRow.append(...swatches);
 
-  function updateSwatches(): void {
+  const hexLabel = make('p', 'mt-3 text-xs ink-muted');
+  panel.append(customLabel, input, defaultLabel, swatchRow, hexLabel);
+  element.append(chip, panel);
+
+  function update(): void {
     const current = normalizeHex(input.value, HABIT_PALETTE[0].value);
+    chipColor.style.backgroundColor = current;
+    hexLabel.textContent = current;
     for (const button of swatches) {
       const selected = button.dataset.color === current;
       button.setAttribute('aria-pressed', String(selected));
@@ -46,7 +73,24 @@ export function buildColorPicker(initial: string, inputId?: string): ColorPicker
     }
   }
 
-  input.addEventListener('input', updateSwatches);
+  function close(restoreFocus = true): void {
+    if (panel.classList.contains('hidden')) return;
+    panel.classList.add('hidden');
+    chip.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) chip.focus();
+  }
+
+  chip.addEventListener('click', () => {
+    if (panel.classList.contains('hidden')) {
+      panel.classList.remove('hidden');
+      chip.setAttribute('aria-expanded', 'true');
+      input.focus();
+    } else {
+      close();
+    }
+  });
+
+  input.addEventListener('input', update);
   for (const button of swatches) {
     button.addEventListener('click', () => {
       input.value = normalizeHex(button.dataset.color ?? HABIT_PALETTE[0].value);
@@ -54,7 +98,14 @@ export function buildColorPicker(initial: string, inputId?: string): ColorPicker
     });
   }
 
-  element.append(input, ...swatches);
-  updateSwatches();
+  document.addEventListener('pointerdown', (event) => {
+    const target = event.target;
+    if (target instanceof Node && !element.contains(target)) close(false);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') close();
+  });
+
+  update();
   return { element, input };
 }
