@@ -174,7 +174,7 @@ export function buildHeatmap(options: HeatmapOptions): HTMLElement {
       if (dateKey === null) {
         // Keep the 7-row column shape without offering a clickable future day.
         const placeholder = document.createElement('span');
-        placeholder.className = 'heatmap-cell';
+        placeholder.className = 'heatmap-cell is-future';
         placeholder.setAttribute('aria-hidden', 'true');
         grid.append(placeholder);
         return;

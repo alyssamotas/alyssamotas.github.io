@@ -289,9 +289,13 @@
     opacity: 1;
   }
 
-  /* Future days are inert placeholders, so they must not invite a click. */
+  /* Future days are inert placeholders: keep the grid shape, but recede. */
   span.heatmap-cell {
     cursor: default;
+  }
+
+  .heatmap-cell.is-future {
+    opacity: 0.2;
   }
 
   /* Day picker anchored to a heatmap cell. */
