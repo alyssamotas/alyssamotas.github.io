@@ -1,6 +1,6 @@
 /**
- * BROWSER ONLY: a colour chip that opens one panel with the native colour
- * input, the default palette, and the current hex. Shared by create and edit.
+ * BROWSER ONLY: a circular colour chip with a dropper badge. Clicking it opens
+ * one panel with the native colour input and the default palette swatches.
  */
 import { normalizeHex } from './contrast.ts';
 import { HABIT_PALETTE } from './palette.ts';
@@ -16,38 +16,43 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string)
   return node;
 }
 
+const DROPPER_ICON =
+  '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m14 6 4-4a2.828 2.828 0 0 1 4 4l-4 4"/><path d="m15 5 4 4"/></svg>';
+
 export function buildColorPicker(initial: string, chipId?: string): ColorPicker {
   const element = make('div', 'relative inline-flex items-center');
 
-  const chip = make('button', 'neu-button h-10 w-10 shrink-0 rounded-lg p-1');
+  const chip = make('button', 'neu-button relative h-9 w-9 shrink-0 rounded-full p-0.5');
   chip.type = 'button';
   chip.setAttribute('aria-label', 'Choose habit colour');
   chip.setAttribute('aria-haspopup', 'dialog');
   chip.setAttribute('aria-expanded', 'false');
   if (chipId) chip.id = chipId;
-  const chipColor = make('span', 'block h-full w-full rounded-md');
-  chip.append(chipColor);
+  const chipColor = make('span', 'block h-full w-full rounded-full');
+  const badge = make(
+    'span',
+    'ink-muted absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full border border-[var(--hairline)] bg-[var(--surface-raised)]'
+  );
+  badge.innerHTML = DROPPER_ICON;
+  chip.append(chipColor, badge);
 
   const panel = make(
     'div',
-    'absolute left-0 top-full z-50 mt-2 hidden w-52 rounded-xl border border-[var(--hairline)] bg-[var(--surface-raised)] p-3 shadow-lg'
+    'absolute left-0 top-full z-50 mt-2 hidden w-48 rounded-xl border border-[var(--hairline)] bg-[var(--surface-raised)] p-3 shadow-lg'
   );
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', 'Habit colour options');
 
-  const customLabel = make('label', 'block text-xs font-medium ink-muted uppercase tracking-wider');
-  customLabel.textContent = 'Custom';
-  const input = make('input', 'neu-input mt-2 h-12 w-full cursor-pointer p-0.5');
+  const input = make('input', 'neu-input h-12 w-full cursor-pointer p-0.5');
   input.type = 'color';
   input.name = 'color';
   input.value = normalizeHex(initial, HABIT_PALETTE[0].value);
+  input.setAttribute('value', input.value);
   input.setAttribute('aria-label', 'Custom habit colour');
 
-  const defaultLabel = make('p', 'mt-3 text-xs font-medium ink-muted uppercase tracking-wider');
-  defaultLabel.textContent = 'Defaults';
-  const swatchRow = make('div', 'mt-2 flex flex-wrap gap-2');
+  const swatchRow = make('div', 'mt-3 flex flex-wrap gap-2');
   const swatches = HABIT_PALETTE.map((option) => {
-    const button = make('button', 'h-8 w-8 rounded-full border border-[var(--hairline)]');
+    const button = make('button', 'h-9 w-9 rounded-full border border-[var(--hairline)]');
     button.type = 'button';
     button.dataset.color = option.value;
     button.title = option.label;
@@ -57,14 +62,12 @@ export function buildColorPicker(initial: string, chipId?: string): ColorPicker 
   });
   swatchRow.append(...swatches);
 
-  const hexLabel = make('p', 'mt-3 text-xs ink-muted');
-  panel.append(customLabel, input, defaultLabel, swatchRow, hexLabel);
+  panel.append(input, swatchRow);
   element.append(chip, panel);
 
   function update(): void {
     const current = normalizeHex(input.value, HABIT_PALETTE[0].value);
     chipColor.style.backgroundColor = current;
-    hexLabel.textContent = current;
     for (const button of swatches) {
       const selected = button.dataset.color === current;
       button.setAttribute('aria-pressed', String(selected));

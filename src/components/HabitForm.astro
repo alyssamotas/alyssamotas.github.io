@@ -34,7 +34,7 @@
 
   <button
     type="submit"
-    class="neu-button px-5 py-2 text-sm font-medium"
+    class="neu-button h-9 rounded-lg px-5 text-sm font-medium"
     id="habit-submit"
   >
     Add
@@ -47,16 +47,27 @@
   import { getHabitStore } from '../lib/habit-store.ts';
   import { onAuthStateChange } from '../lib/auth.ts';
   import { buildColorPicker } from '../lib/color-picker.ts';
-  import { isValidHex } from '../lib/contrast.ts';
+  import { isValidHex, normalizeHex, readableTextOn } from '../lib/contrast.ts';
   import { HABIT_PALETTE } from '../lib/palette.ts';
 
   const form = document.getElementById('habit-form') as HTMLFormElement | null;
   const messageEl = document.getElementById('habit-form-message');
   const submitBtn = document.getElementById('habit-submit') as HTMLButtonElement | null;
   const colorPickerHost = document.getElementById('habit-color-picker');
-  if (colorPickerHost) {
-    colorPickerHost.append(buildColorPicker(HABIT_PALETTE[0].value, 'habit-color').element);
+  const picker = colorPickerHost
+    ? buildColorPicker(HABIT_PALETTE[0].value, 'habit-color')
+    : null;
+  if (colorPickerHost && picker) colorPickerHost.append(picker.element);
+
+  function paintSubmit(): void {
+    if (!submitBtn || !picker) return;
+    const color = normalizeHex(picker.input.value, HABIT_PALETTE[0].value);
+    submitBtn.style.backgroundColor = color;
+    submitBtn.style.color = readableTextOn(color);
   }
+
+  picker?.input.addEventListener('input', paintSubmit);
+  paintSubmit();
 
   let canWrite = true;
   let hasSynced = false;
@@ -107,6 +118,7 @@
       const store = await getHabitStore();
       await store.addHabit({ name, color });
       form.reset();
+      paintSubmit();
       showMessage('Habit added.', 'ok');
       document.dispatchEvent(new CustomEvent('habits-changed'));
     } catch (error) {
