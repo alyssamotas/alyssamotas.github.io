@@ -27,7 +27,7 @@
 
   /* Generated palette: gunmetal/silver neutrals, pacific-cyan accent. */
   --surface: #f2f2f3;        /* gunmetal-50 */
-  --surface-raised: #f4f3f1; /* silver-50 */
+  --surface-raised: #f3f3f2; /* silver-50 / gunmetal-50 blend */
   --surface-sunken: #e4e6e7; /* gunmetal-100 */
 
   --ink: #181a1b;       /* gunmetal-900 */
@@ -53,7 +53,7 @@
   color-scheme: dark;
 
   --surface: #181a1b;        /* gunmetal-900 */
-  --surface-raised: #303436; /* gunmetal-800 */
+  --surface-raised: #242728; /* gunmetal-800/900 blend */
   --surface-sunken: #111213; /* gunmetal-950 */
 
   --ink: #f2f2f3;       /* gunmetal-50 */
