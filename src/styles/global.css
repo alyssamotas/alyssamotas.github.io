@@ -195,6 +195,46 @@
     box-shadow: none;
   }
 
+  /* Edit/Delete collapse into a cog until the actions area is hovered/focused. */
+  .habit-actions {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .habit-actions__toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.25rem;
+  }
+
+  .habit-actions__menu {
+    position: absolute;
+    right: calc(100% + 0.5rem);
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border: 1px solid var(--hairline);
+    border-radius: 0.5rem;
+    background-color: var(--surface-raised);
+    box-shadow: var(--shadow-raised-sm);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 120ms ease;
+  }
+
+  .habit-actions:hover .habit-actions__menu,
+  .habit-actions:focus-within .habit-actions__menu,
+  .habit-actions__menu.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
   /* Native picker styled as another circle alongside the default swatches. */
   .color-input-circle {
     appearance: none;
