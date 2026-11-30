@@ -130,6 +130,18 @@ export function buildHeatmap(options: HeatmapOptions): HTMLElement {
   scroll.addEventListener('pointerup', endPan);
   scroll.addEventListener('pointercancel', endPan);
 
+  // The strip is horizontal; let a vertical wheel scroll it instead of the page.
+  scroll.addEventListener(
+    'wheel',
+    (event) => {
+      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      if (scroll.scrollWidth <= scroll.clientWidth) return;
+      event.preventDefault();
+      scroll.scrollLeft += event.deltaY;
+    },
+    { passive: false }
+  );
+
   const inner = document.createElement('div');
   inner.className = 'heatmap-inner';
 
