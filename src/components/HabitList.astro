@@ -209,7 +209,7 @@
       const open = menu.classList.toggle('is-open');
       cog.setAttribute('aria-expanded', String(open));
     });
-    actions.addEventListener('pointerenter', () => cog.setAttribute('aria-expanded', 'true'));
+    cog.addEventListener('pointerenter', () => cog.setAttribute('aria-expanded', 'true'));
     actions.addEventListener('pointerleave', () => {
       if (!menu.classList.contains('is-open')) cog.setAttribute('aria-expanded', 'false');
     });
@@ -221,7 +221,7 @@
       }
     });
 
-    actions.append(menu, cog);
+    actions.append(cog, menu);
     header.append(identity, streakText, actions);
 
     const done = new Set(habitCompletions(habit.id).map((completion) => completion.date));
