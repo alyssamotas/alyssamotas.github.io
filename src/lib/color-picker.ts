@@ -46,7 +46,7 @@ export function buildColorPicker(initial: string): ColorPicker {
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', 'Habit colour options');
 
-  const options = make('div', 'flex flex-wrap items-center gap-2');
+  const options = make('div', 'flex flex-wrap items-center justify-center gap-1.5');
   const custom = make('div', 'relative h-9 w-9 shrink-0');
   const input = make('input', 'color-input-circle');
   input.type = 'color';

@@ -10,6 +10,8 @@
   class="flex flex-col sm:flex-row sm:items-end gap-3"
   aria-label="Add a new habit"
 >
+  <div id="habit-color-picker" class="flex items-end"></div>
+
   <div class="flex-1 min-w-0">
     <label for="habit-name" class="block text-xs font-medium ink-muted mb-1.5 uppercase tracking-wider">
       Habit name
@@ -24,8 +26,6 @@
       maxlength="100"
     />
   </div>
-
-  <div id="habit-color-picker" class="flex items-end"></div>
 
   <button
     type="submit"
