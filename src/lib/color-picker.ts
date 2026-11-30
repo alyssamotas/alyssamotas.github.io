@@ -1,6 +1,6 @@
 /**
  * BROWSER ONLY: a circular colour chip with a dropper badge. Clicking it opens
- * one panel with the native colour input and the default palette swatches.
+ * one panel where the custom picker and the defaults are all circles.
  */
 import { normalizeHex } from './contrast.ts';
 import { HABIT_PALETTE } from './palette.ts';
@@ -19,7 +19,16 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string)
 const DROPPER_ICON =
   '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m14 6 4-4a2.828 2.828 0 0 1 4 4l-4 4"/><path d="m15 5 4 4"/></svg>';
 
-export function buildColorPicker(initial: string, chipId?: string): ColorPicker {
+function dropperBadge(pointerEventsNone = false): HTMLElement {
+  const badge = make(
+    'span',
+    `ink-muted absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full border border-[var(--hairline)] bg-[var(--surface-raised)]${pointerEventsNone ? ' pointer-events-none' : ''}`
+  );
+  badge.innerHTML = DROPPER_ICON;
+  return badge;
+}
+
+export function buildColorPicker(initial: string): ColorPicker {
   const element = make('div', 'relative inline-flex items-center');
 
   const chip = make('button', 'neu-button relative h-9 w-9 shrink-0 rounded-full p-0.5');
@@ -27,14 +36,8 @@ export function buildColorPicker(initial: string, chipId?: string): ColorPicker 
   chip.setAttribute('aria-label', 'Choose habit colour');
   chip.setAttribute('aria-haspopup', 'dialog');
   chip.setAttribute('aria-expanded', 'false');
-  if (chipId) chip.id = chipId;
   const chipColor = make('span', 'block h-full w-full rounded-full');
-  const badge = make(
-    'span',
-    'ink-muted absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full border border-[var(--hairline)] bg-[var(--surface-raised)]'
-  );
-  badge.innerHTML = DROPPER_ICON;
-  chip.append(chipColor, badge);
+  chip.append(chipColor, dropperBadge());
 
   const panel = make(
     'div',
@@ -43,14 +46,16 @@ export function buildColorPicker(initial: string, chipId?: string): ColorPicker 
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', 'Habit colour options');
 
-  const input = make('input', 'neu-input h-12 w-full cursor-pointer p-0.5');
+  const options = make('div', 'flex flex-wrap items-center gap-2');
+  const custom = make('div', 'relative h-9 w-9 shrink-0');
+  const input = make('input', 'color-input-circle');
   input.type = 'color';
   input.name = 'color';
   input.value = normalizeHex(initial, HABIT_PALETTE[0].value);
   input.setAttribute('value', input.value);
   input.setAttribute('aria-label', 'Custom habit colour');
+  custom.append(input, dropperBadge(true));
 
-  const swatchRow = make('div', 'mt-3 flex flex-wrap gap-2');
   const swatches = HABIT_PALETTE.map((option) => {
     const button = make('button', 'h-9 w-9 rounded-full border border-[var(--hairline)]');
     button.type = 'button';
@@ -60,9 +65,8 @@ export function buildColorPicker(initial: string, chipId?: string): ColorPicker 
     button.style.backgroundColor = option.value;
     return button;
   });
-  swatchRow.append(...swatches);
-
-  panel.append(input, swatchRow);
+  options.append(custom, ...swatches);
+  panel.append(options);
   element.append(chip, panel);
 
   function update(): void {

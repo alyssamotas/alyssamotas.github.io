@@ -127,13 +127,6 @@ function formatColor({ r, g, b, a }: Rgb): string {
   return `rgb(${Math.round(r)} ${Math.round(g)} ${Math.round(b)} / ${a.toFixed(2)})`;
 }
 
-/** Pick the more readable of white and dark ink for a solid background. */
-export function readableTextOn(background: string, darkText = '#191c21'): string {
-  const bg = parseColor(background);
-  const white = { r: 255, g: 255, b: 255, a: 1 };
-  return contrast(white, bg) >= contrast(parseColor(darkText), bg) ? '#ffffff' : darkText;
-}
-
 /**
  * Keep the picked fill exactly as-is and strengthen the theme's edge until the
  * composited edge reaches 3:1 against the empty cell in that theme. Solid black

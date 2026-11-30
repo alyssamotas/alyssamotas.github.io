@@ -181,6 +181,30 @@
     box-shadow: none;
   }
 
+  /* Native picker styled as another circle alongside the default swatches. */
+  .color-input-circle {
+    appearance: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 1px solid var(--hairline);
+    border-radius: 9999px;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .color-input-circle::-webkit-color-swatch-wrapper { padding: 0; }
+
+  .color-input-circle::-webkit-color-swatch {
+    border: 0;
+    border-radius: 9999px;
+  }
+
+  .color-input-circle::-moz-color-swatch {
+    border: 0;
+    border-radius: 9999px;
+  }
+
   /* Heatmap: 52 columns x 7 rows, scrollable, current week in view. */
   .heatmap {
     display: flex;
