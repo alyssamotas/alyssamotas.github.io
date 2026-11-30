@@ -96,19 +96,19 @@ drop policy if exists "owner writes moods" on public.moods;
 create policy "owner reads and writes habits"
   on public.habits for all
   to authenticated
-  using ((auth.jwt() ->> 'email') = 'alyssamotas22@gmail.com')
-  with check ((auth.jwt() ->> 'email') = 'alyssamotas22@gmail.com');
+  using ((auth.jwt() ->> 'email') = 'redivonaut@gmail.com')
+  with check ((auth.jwt() ->> 'email') = 'redivonaut@gmail.com');
 --
 --
 create policy "owner reads and writes completions"
   on public.completions for all
   to authenticated
-  using ((auth.jwt() ->> 'email') = 'alyssamotas22@gmail.com')
-  with check ((auth.jwt() ->> 'email') = 'alyssamotas22@gmail.com');
+  using ((auth.jwt() ->> 'email') = 'redivonaut@gmail.com')
+  with check ((auth.jwt() ->> 'email') = 'redivonaut@gmail.com');
 --
 --
 create policy "owner reads and writes moods"
   on public.moods for all
   to authenticated
-  using ((auth.jwt() ->> 'email') = 'alyssamotas22@gmail.com')
-  with check ((auth.jwt() ->> 'email') = 'alyssamotas22@gmail.com');
+  using ((auth.jwt() ->> 'email') = 'redivonaut@gmail.com')
+  with check ((auth.jwt() ->> 'email') = 'redivonaut@gmail.com');
