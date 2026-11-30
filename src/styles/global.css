@@ -101,6 +101,11 @@
     box-shadow: 0 10px 18px -16px var(--shadow-dark);
   }
 
+  /* Mood cards: same low-contrast wash as habit cards, using the accent hue. */
+  .accent-card {
+    background-color: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  }
+
   /* Controls. */
   .neu-button {
     background-color: var(--surface-raised);
