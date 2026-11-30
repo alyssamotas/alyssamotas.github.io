@@ -239,6 +239,11 @@
     display: none;
   }
 
+  .heatmap-scroll.is-panning {
+    cursor: grabbing;
+    user-select: none;
+  }
+
   .heatmap-inner {
     display: inline-flex;
     flex-direction: column;

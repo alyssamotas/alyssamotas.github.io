@@ -102,6 +102,34 @@ export function buildHeatmap(options: HeatmapOptions): HTMLElement {
   const scroll = document.createElement('div');
   scroll.className = 'heatmap-scroll';
 
+  // Middle-button drag pans the 52-week strip, like a canvas application.
+  let pan: { startX: number; startScroll: number } | null = null;
+  scroll.addEventListener('mousedown', (event) => {
+    if (event.button === 1) event.preventDefault();
+  });
+  scroll.addEventListener('auxclick', (event) => {
+    if (event.button === 1) event.preventDefault();
+  });
+  scroll.addEventListener('pointerdown', (event) => {
+    if (event.button !== 1) return;
+    event.preventDefault();
+    pan = { startX: event.clientX, startScroll: scroll.scrollLeft };
+    scroll.setPointerCapture(event.pointerId);
+    scroll.classList.add('is-panning');
+  });
+  scroll.addEventListener('pointermove', (event) => {
+    if (!pan) return;
+    scroll.scrollLeft = pan.startScroll - (event.clientX - pan.startX);
+  });
+  function endPan(event: PointerEvent): void {
+    if (!pan) return;
+    pan = null;
+    if (scroll.hasPointerCapture(event.pointerId)) scroll.releasePointerCapture(event.pointerId);
+    scroll.classList.remove('is-panning');
+  }
+  scroll.addEventListener('pointerup', endPan);
+  scroll.addEventListener('pointercancel', endPan);
+
   const inner = document.createElement('div');
   inner.className = 'heatmap-inner';
 
