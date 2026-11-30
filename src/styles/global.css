@@ -251,9 +251,6 @@
     height: 100%;
   }
 
-  .habit-actions__toggle:hover + .habit-actions__menu,
-  .habit-actions__menu:hover,
-  .habit-actions:focus-within .habit-actions__menu,
   .habit-actions__menu.is-open {
     opacity: 1;
     visibility: visible;
