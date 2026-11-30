@@ -146,6 +146,9 @@
     card.dataset.habitId = habit.id;
     card.style.borderLeftWidth = '3px';
     card.style.borderLeftColor = habit.color;
+    // Almost the page colour, with just enough of the habit hue to distinguish
+    // the card from the neutral local-mode warning.
+    card.style.backgroundColor = `color-mix(in srgb, ${habit.color} 6%, var(--surface))`;
 
     if (editingId === habit.id) {
       card.append(renderEditor(habit));
