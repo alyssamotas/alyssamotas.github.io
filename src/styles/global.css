@@ -25,53 +25,54 @@
 :root {
   color-scheme: light;
 
-  --surface: #eceff4;
-  --surface-raised: #f3f5f9;
-  --surface-sunken: #e3e6ec;
+  /* Generated palette: gunmetal/silver neutrals, pacific-cyan accent. */
+  --surface: #f2f2f3;        /* gunmetal-50 */
+  --surface-raised: #f4f3f1; /* silver-50 */
+  --surface-sunken: #e4e6e7; /* gunmetal-100 */
 
-  --ink: #191c21;
-  --ink-soft: #454b55;
-  --ink-muted: #5a616c;
-  --accent: #1d4ed8;
+  --ink: #181a1b;       /* gunmetal-900 */
+  --ink-soft: #494e50;  /* gunmetal-700 */
+  --ink-muted: #61686b; /* gunmetal-600 */
+  --accent: #3a585f;    /* pacific-cyan-700 */
   --danger: #b3261e;
   --success: #166534;
 
   --shadow-light: #ffffff;
-  --shadow-dark: #c5cad4;
+  --shadow-dark: #c9cdcf; /* gunmetal-200 */
   --shadow-raised: 0 2px 5px var(--shadow-dark);
   --shadow-raised-sm: 0 1px 2px var(--shadow-dark);
   --shadow-inset: inset 0 1px 2px var(--shadow-dark), inset 0 -1px 0 var(--shadow-light);
 
-  --hairline: #d3d8e0;
-  --heat-empty: #d8dde5;
+  --hairline: #c9cdcf;   /* gunmetal-200 */
+  --heat-empty: #c9cdcf; /* gunmetal-200 */
   --heat-edge: rgb(0 0 0 / 0.45);
-  --focus-ring: #1d4ed8;
+  --focus-ring: #3a585f; /* pacific-cyan-700 */
 }
 
 .dark {
   color-scheme: dark;
 
-  --surface: #1b1e23;
-  --surface-raised: #22262c;
-  --surface-sunken: #16181c;
+  --surface: #181a1b;        /* gunmetal-900 */
+  --surface-raised: #303436; /* gunmetal-800 */
+  --surface-sunken: #111213; /* gunmetal-950 */
 
-  --ink: #e9ecf0;
-  --ink-soft: #b4bac3;
-  --ink-muted: #99a0aa;
-  --accent: #93b4ff;
+  --ink: #f2f2f3;       /* gunmetal-50 */
+  --ink-soft: #c9cdcf;  /* gunmetal-200 */
+  --ink-muted: #afb4b6; /* gunmetal-300 */
+  --accent: #a0bec5;    /* pacific-cyan-300 */
   --danger: #ffb4ab;
   --success: #7ee2a8;
 
-  --shadow-light: #262b33;
-  --shadow-dark: #0e1013;
+  --shadow-light: #494e50; /* gunmetal-700 */
+  --shadow-dark: #111213;  /* gunmetal-950 */
   --shadow-raised: 0 3px 8px var(--shadow-dark);
   --shadow-raised-sm: 0 1px 3px var(--shadow-dark);
   --shadow-inset: inset 0 1px 3px var(--shadow-dark), inset 0 -1px 0 var(--shadow-light);
 
-  --hairline: #30353d;
-  --heat-empty: #2b3037;
+  --hairline: #494e50;     /* gunmetal-700 */
+  --heat-empty: #29343d;   /* blue-slate-800 */
   --heat-edge: rgb(255 255 255 / 0.5);
-  --focus-ring: #93b4ff;
+  --focus-ring: #a0bec5;   /* pacific-cyan-300 */
 }
 
 @layer base {
