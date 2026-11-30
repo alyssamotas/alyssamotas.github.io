@@ -1,5 +1,8 @@
 # Ralph progress — personal-website habit tracker (session 5fe6b538)
 
+> Historical session log, not current requirements. See `README.md` and
+> `AGENTS.md` for the current state and the agent workflow.
+
 Plan: .omc/plans/personal-website-habit-tracker-plan.md
 Spec: .omc/specs/deep-interview-personal-website-habit-tracker.md
 Scope: local-first build; Supabase project, schema application, and Pages deploy deferred.

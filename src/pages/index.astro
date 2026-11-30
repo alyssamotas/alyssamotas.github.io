@@ -4,12 +4,12 @@ import Layout from '../layouts/Layout.astro';
 const projects = [
   {
     title: 'Habit Tracker',
-    description: 'Daily habit tracker with a 52-week heatmap, streaks, and a Supabase backend.',
+    description: 'A quiet 52-week grid for keeping promises to yourself — streaks, local days, and optional sync.',
     link: '/habits',
   },
   {
     title: 'Mood',
-    description: 'One mood a day, shown across the same 52-week grid.',
+    description: 'One mood a day on the same grid. A simple way to notice a pattern without giving your data away.',
     link: '/mood',
   },
 ];
@@ -21,23 +21,26 @@ const socials = [
 ---
 <Layout
   title="Home"
-  description="Redivonaut — projects, thoughts, and daily progress tracking."
+  description="Redivonaut — personal projects, notes, and small tools for daily progress."
 >
   <!-- Hero -->
   <section class="py-20 sm:py-28">
     <div class="max-w-2xl">
       <h1 class="text-4xl sm:text-5xl font-semibold tracking-tight ink mb-4">
-        Welcome to <span class="accent-text">Redivonaut</span>.
+        Hi, I'm <span class="accent-text">Redivonaut</span>.
       </h1>
       <p class="text-lg sm:text-xl ink-soft mb-3 max-w-xl">
-        Projects and daily progress, in one quiet place.
+        I build small tools for everyday progress — habit streaks, a mood log, and notes on making them work offline.
       </p>
       <p class="text-sm ink-soft mb-8 max-w-xl">
-        For people who want a simple way to track habits, notice mood, and share what they are building.
+        Everything here runs in your browser by default. No account, no tracking, no setup.
       </p>
       <div class="flex items-center gap-6">
-        <a href="/habits" class="text-sm font-medium ink hover:accent-text transition-colors">
-          Track habits
+        <a href="#projects" class="text-sm font-medium ink hover:accent-text transition-colors">
+          What I'm building
+        </a>
+        <a href="/blog" class="text-sm font-medium ink-soft hover:accent-text transition-colors">
+          Notes
         </a>
       </div>
 
@@ -54,11 +57,14 @@ const socials = [
           />
         ))}
       </div>
+      <p class="mt-4 text-xs ink-muted">
+        Most of my work lives on GitHub — come say hello.
+      </p>
     </div>
   </section>
 
   <!-- Projects -->
-  <section class="py-12 border-t border-[var(--hairline)]">
+  <section id="projects" class="py-12 border-t border-[var(--hairline)]">
     <h2 class="text-sm font-medium ink-muted uppercase tracking-wider mb-6">
       Projects
     </h2>
@@ -77,4 +83,29 @@ const socials = [
     </div>
   </section>
 
+  <!-- Now -->
+  <section class="py-12 border-t border-[var(--hairline)]">
+    <h2 class="text-sm font-medium ink-muted uppercase tracking-wider mb-6">
+      Now
+    </h2>
+    <p class="text-sm ink-soft max-w-2xl leading-relaxed">
+      Polishing the trackers, writing up what I learn about local-first data and colour contrast,
+      and shipping small improvements most weeks.
+    </p>
+  </section>
+
+  <!-- Writing -->
+  <section class="py-12 border-t border-[var(--hairline)]">
+    <h2 class="text-sm font-medium ink-muted uppercase tracking-wider mb-6">
+      Writing
+    </h2>
+    <a href="/blog" class="group block">
+      <h3 class="text-base font-medium ink group-hover:accent-text transition-colors">
+        Notes from the build
+      </h3>
+      <p class="mt-1 text-sm ink-soft">
+        Short posts on offline-first tracking, local dates, and the small details that make a tool pleasant to use.
+      </p>
+    </a>
+  </section>
 </Layout>

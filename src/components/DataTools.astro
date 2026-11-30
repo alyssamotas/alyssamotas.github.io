@@ -1,0 +1,86 @@
+---
+/**
+ * Backup controls for the browser-local trackers. One component shared by
+ * /habits and /mood so there is a single place to maintain the flow.
+ */
+---
+
+<section class="surface-card p-4 space-y-3" aria-labelledby="data-tools-heading">
+  <h2 id="data-tools-heading" class="text-xs font-medium ink-muted uppercase tracking-wider">
+    Your data
+  </h2>
+  <p class="text-xs ink-soft leading-relaxed">
+    Keep a copy of the habits, completions, and moods stored in this browser.
+    In Supabase mode your data lives in your account instead.
+  </p>
+  <div class="flex flex-wrap gap-2">
+    <button type="button" id="data-export" class="neu-button-quiet px-3 py-2 text-sm">
+      Export backup
+    </button>
+    <button type="button" id="data-import-open" class="neu-button-quiet px-3 py-2 text-sm">
+      Import backup
+    </button>
+    <input
+      id="data-import-file"
+      type="file"
+      accept="application/json,.json"
+      class="hidden"
+      aria-label="Backup JSON file"
+    />
+  </div>
+  <p id="data-status" class="text-xs ink-muted" role="status" aria-live="polite"></p>
+</section>
+
+<script>
+  import { parseBackup, restoreBackup, serializeBackup } from '../lib/data-transfer.ts';
+  import { toLocalDateKey } from '../lib/habits.ts';
+
+  const exportButton = document.getElementById('data-export') as HTMLButtonElement | null;
+  const importButton = document.getElementById('data-import-open') as HTMLButtonElement | null;
+  const fileInput = document.getElementById('data-import-file') as HTMLInputElement | null;
+  const status = document.getElementById('data-status');
+
+  function report(message: string): void {
+    if (status) status.textContent = message;
+  }
+
+  exportButton?.addEventListener('click', () => {
+    try {
+      const blob = new Blob([serializeBackup()], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `redivonaut-backup-${toLocalDateKey()}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      report('Backup downloaded.');
+    } catch {
+      report('Could not create a backup in this browser.');
+    }
+  });
+
+  importButton?.addEventListener('click', () => fileInput?.click());
+
+  fileInput?.addEventListener('change', async () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    try {
+      const backup = parseBackup(await file.text());
+      if (
+        !window.confirm(
+          `Replace the data in this browser with ${backup.habits.length} habits, ` +
+            `${backup.completions.length} completions, and ${backup.moods.length} moods?`
+        )
+      ) {
+        report('Import cancelled.');
+        return;
+      }
+      restoreBackup(backup);
+      window.location.reload();
+    } catch (error) {
+      report(error instanceof Error ? error.message : 'Could not read that backup.');
+    } finally {
+      fileInput.value = '';
+    }
+  });
+</script>

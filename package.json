@@ -10,7 +10,9 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "check": "astro check"
+    "check": "astro check",
+    "verify:fixtures": "node --experimental-strip-types scripts/verify-habits.ts && node --experimental-strip-types scripts/verify-store.ts && node --experimental-strip-types scripts/verify-contrast.ts && node --experimental-strip-types scripts/verify-data-transfer.ts && node --experimental-strip-types scripts/verify-build.ts",
+    "verify": "npm run check && npm run build && npm run verify:fixtures"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.1.6",

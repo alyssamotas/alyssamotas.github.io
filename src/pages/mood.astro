@@ -6,6 +6,7 @@
  */
 import Layout from '../layouts/Layout.astro';
 import AuthBar from '../components/AuthBar.astro';
+import DataTools from '../components/DataTools.astro';
 ---
 
 <Layout
@@ -41,6 +42,8 @@ import AuthBar from '../components/AuthBar.astro';
       <div id="mood-heatmap" class="hidden"></div>
       <p id="mood-status" class="hidden text-sm" role="status" aria-live="polite"></p>
     </section>
+
+    <DataTools />
   </div>
 
   <div

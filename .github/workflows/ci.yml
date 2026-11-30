@@ -22,19 +22,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # astro build transpiles TypeScript without checking it, so this has to
-      # run on its own or type errors reach master behind a green build.
-      - name: Typecheck
-        run: npm run check
-
-      - name: Build
-        run: npm run build
-
-      - name: Verify streak and local-date fixtures
-        run: node --experimental-strip-types scripts/verify-habits.ts
-
-      - name: Verify store fixtures
-        run: node --experimental-strip-types scripts/verify-store.ts
-
-      - name: Verify contrast fixtures
-        run: node --experimental-strip-types scripts/verify-contrast.ts
+      # One command shared with local agents: typecheck (astro build only
+      # transpiles TypeScript), build, and all fixture scripts.
+      - name: Verify
+        run: npm run verify
