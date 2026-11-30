@@ -37,7 +37,7 @@ export function buildColorPicker(initial: string): ColorPicker {
   chip.setAttribute('aria-haspopup', 'dialog');
   chip.setAttribute('aria-expanded', 'false');
   const chipColor = make('span', 'block h-full w-full rounded-full');
-  chip.append(chipColor, dropperBadge());
+  chip.append(chipColor);
 
   const panel = make(
     'div',
