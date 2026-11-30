@@ -226,8 +226,9 @@ export function buildHeatmap(options: HeatmapOptions): HTMLElement {
       if (fill) {
         cell.style.backgroundColor = fill;
         cell.style.boxShadow = `inset 0 0 0 1px ${deriveEdge(fill, edgeToken, emptyToken)}`;
-      } else if (options.emptyFill) {
-        cell.style.backgroundColor = options.emptyFill;
+      } else {
+        cell.classList.add('is-empty');
+        if (options.emptyFill) cell.style.backgroundColor = options.emptyFill;
       }
       if (dateKey === todayKey) {
         cell.classList.add('is-today');
