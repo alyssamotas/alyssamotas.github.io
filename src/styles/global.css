@@ -318,7 +318,10 @@
     cursor: default;
   }
 
-  .heatmap-cell.is-future,
+  .heatmap-cell.is-future {
+    opacity: 0;
+  }
+
   .heatmap-cell.is-empty {
     opacity: 0.2;
   }
