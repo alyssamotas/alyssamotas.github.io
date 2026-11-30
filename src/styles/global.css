@@ -367,7 +367,8 @@
 
   .heatmap-cell.is-today {
     outline: 1.5px solid var(--accent);
-    outline-offset: 1px;
+    /* Draw inside the cell so the last column is not clipped by the scroller. */
+    outline-offset: -1.5px;
   }
 
   .heatmap-cell:disabled {
