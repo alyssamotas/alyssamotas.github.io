@@ -40,6 +40,7 @@
   import { computeStreaks, heatmapWeeks, toLocalDateKey } from '../lib/habits.ts';
   import type { Completion, Habit } from '../lib/habits.ts';
   import { buildColorPicker } from '../lib/color-picker.ts';
+  import { tintColor } from '../lib/contrast.ts';
 
   const listEl = document.getElementById('habits-list');
   const emptyEl = document.getElementById('habits-empty');
@@ -196,8 +197,12 @@
     header.append(identity, streakText, actions);
 
     const done = new Set(habitCompletions(habit.id).map((completion) => completion.date));
+    const surface = getComputedStyle(document.documentElement)
+      .getPropertyValue('--surface-raised').trim() || '#f4f3f1';
+    const emptyFill = tintColor(habit.color, surface, 0.18);
     const heatmap = buildHeatmap({
       columns,
+      emptyFill,
       fillFor: (dateKey) => (done.has(dateKey) ? habit.color : null),
       labelFor: (dateKey) => `${habit.name} on ${dateKey}`,
       focusKeyPrefix: `${habit.id}:`,
