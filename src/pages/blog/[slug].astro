@@ -16,7 +16,7 @@ const { Content } = await render(post);
 ---
 
 <Layout title={post.data.title} description={post.data.description} type="article">
-  <article class="max-w-3xl">
+  <article class="max-w-3xl prose">
     <time class="block text-xs ink-muted mb-4" datetime={post.data.pubDate.toISOString()}>
       {post.data.pubDate.toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric' })}
     </time>
