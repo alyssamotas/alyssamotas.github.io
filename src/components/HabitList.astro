@@ -40,7 +40,6 @@
   import { computeStreaks, heatmapWeeks, toLocalDateKey } from '../lib/habits.ts';
   import type { Completion, Habit } from '../lib/habits.ts';
   import { buildColorPicker } from '../lib/color-picker.ts';
-  import { tintColor } from '../lib/contrast.ts';
 
   const listEl = document.getElementById('habits-list');
   const emptyEl = document.getElementById('habits-empty');
@@ -145,6 +144,8 @@
   function renderHabit(habit: Habit, previous?: HeatmapState): HTMLElement {
     const card = make('article', 'surface-card p-4');
     card.dataset.habitId = habit.id;
+    card.style.borderLeftWidth = '3px';
+    card.style.borderLeftColor = habit.color;
 
     if (editingId === habit.id) {
       card.append(renderEditor(habit));
@@ -154,11 +155,9 @@
     const header = make('div', 'flex flex-wrap items-start justify-between gap-3 mb-3');
 
     const identity = make('div', 'flex items-center gap-2 min-w-0');
-    const dot = make('span', 'w-2.5 h-2.5 rounded-full shrink-0');
-    dot.style.backgroundColor = habit.color;
     const name = make('span', 'text-sm font-medium ink truncate');
     name.textContent = habit.name; // user text, never innerHTML
-    identity.append(dot, name);
+    identity.append(name);
 
     const streaks = computeStreaks(
       habitCompletions(habit.id).map((completion) => completion.date),
@@ -197,12 +196,8 @@
     header.append(identity, streakText, actions);
 
     const done = new Set(habitCompletions(habit.id).map((completion) => completion.date));
-    const surface = getComputedStyle(document.documentElement)
-      .getPropertyValue('--surface-raised').trim() || '#f4f3f1';
-    const emptyFill = tintColor(habit.color, surface, 0.18);
     const heatmap = buildHeatmap({
       columns,
-      emptyFill,
       fillFor: (dateKey) => (done.has(dateKey) ? habit.color : null),
       labelFor: (dateKey) => `${habit.name} on ${dateKey}`,
       focusKeyPrefix: `${habit.id}:`,
@@ -223,6 +218,10 @@
     nameInput.value = habit.name;
     nameInput.maxLength = 100;
     nameInput.required = true;
+    nameInput.autocomplete = 'off';
+    nameInput.spellcheck = false;
+    nameInput.setAttribute('autocapitalize', 'off');
+    nameInput.setAttribute('autocorrect', 'off');
     nameInput.setAttribute('aria-label', 'Habit name');
 
     const colorPicker = buildColorPicker(habit.color);

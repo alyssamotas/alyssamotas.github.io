@@ -322,10 +322,6 @@
     opacity: 0;
   }
 
-  .heatmap-cell.is-empty {
-    opacity: 0.2;
-  }
-
   /* Day picker anchored to a heatmap cell. */
   .mood-popover {
     position: fixed;

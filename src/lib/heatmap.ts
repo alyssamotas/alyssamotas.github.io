@@ -16,8 +16,6 @@ export interface HeatmapOptions {
   columns: Array<Array<string | null>>;
   /** Fill colour for a day, or null when the day is empty. */
   fillFor(dateKey: string): string | null;
-  /** Optional faint fill for unmarked days (e.g. a tint of the habit colour). */
-  emptyFill?: string;
   /** Accessible name for a day's cell. */
   labelFor(dateKey: string): string;
   /** Prefix for data-focus-key, e.g. "habit-id:" or "mood:". */
@@ -205,7 +203,6 @@ export function buildHeatmap(options: HeatmapOptions): HTMLElement {
         // Keep the 7-row column shape without offering a clickable future day.
         const placeholder = document.createElement('span');
         placeholder.className = 'heatmap-cell is-future';
-        if (options.emptyFill) placeholder.style.backgroundColor = options.emptyFill;
         placeholder.setAttribute('aria-hidden', 'true');
         grid.append(placeholder);
         return;
@@ -226,9 +223,6 @@ export function buildHeatmap(options: HeatmapOptions): HTMLElement {
       if (fill) {
         cell.style.backgroundColor = fill;
         cell.style.boxShadow = `inset 0 0 0 1px ${deriveEdge(fill, edgeToken, emptyToken)}`;
-      } else {
-        cell.classList.add('is-empty');
-        if (options.emptyFill) cell.style.backgroundColor = options.emptyFill;
       }
       if (dateKey === todayKey) {
         cell.classList.add('is-today');

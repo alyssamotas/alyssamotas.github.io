@@ -123,19 +123,6 @@ export function contrast(a: Rgb, b: Rgb): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/** A faint version of a fill over its surface, used for unmarked heatmap days. */
-export function tintColor(color: string, background: string, weight = 0.18): string {
-  const bg = parseColor(background);
-  const opaqueColor = composite(parseColor(color), bg);
-  const w = Math.min(1, Math.max(0, weight));
-  return formatColor({
-    r: opaqueColor.r * w + bg.r * (1 - w),
-    g: opaqueColor.g * w + bg.g * (1 - w),
-    b: opaqueColor.b * w + bg.b * (1 - w),
-    a: 1,
-  });
-}
-
 function formatColor({ r, g, b, a }: Rgb): string {
   return `rgb(${Math.round(r)} ${Math.round(g)} ${Math.round(b)} / ${a.toFixed(2)})`;
 }
