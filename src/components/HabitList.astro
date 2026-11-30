@@ -233,6 +233,7 @@
     const heatmap = buildHeatmap({
       columns,
       emptyFill: `color-mix(in srgb, ${habit.color} 10%, var(--surface))`,
+      paint: true,
       fillFor: (dateKey) => (done.has(dateKey) ? habit.color : null),
       labelFor: (dateKey) => `${habit.name} on ${dateKey}`,
       focusKeyPrefix: `${habit.id}:`,

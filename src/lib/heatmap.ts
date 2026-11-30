@@ -18,6 +18,8 @@ export interface HeatmapOptions {
   fillFor(dateKey: string): string | null;
   /** Optional fill for unmarked days, e.g. a faint tint of the habit colour. */
   emptyFill?: string;
+  /** Let a left-button drag mark/unmark cells (habits only; moods keep the picker). */
+  paint?: boolean;
   /** Accessible name for a day's cell. */
   labelFor(dateKey: string): string;
   /** Prefix for data-focus-key, e.g. "habit-id:" or "mood:". */
@@ -159,6 +161,47 @@ export function buildHeatmap(options: HeatmapOptions): HTMLElement {
   const grid = document.createElement('div');
   grid.className = 'heatmap-grid';
 
+  // Drag-painting: the first cell decides whether the stroke marks or clears.
+  // Each cell is visited once, then the click that follows pointerup is ignored.
+  let painting: { mark: boolean; painted: Set<string> } | null = null;
+  let suppressClick = false;
+
+  function applyPaintAt(cell: HTMLButtonElement): void {
+    if (!painting || !options.onSelect) return;
+    const key = cell.dataset.dateKey;
+    if (!key || painting.painted.has(key)) return;
+    if ((cell.dataset.filled === 'true') === painting.mark) return;
+    painting.painted.add(key);
+    options.onSelect(key);
+  }
+
+  if (options.paint && !options.disabled) {
+    grid.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      const target = event.target;
+      const cell = target instanceof Element ? target.closest<HTMLButtonElement>('button.heatmap-cell[data-date-key]') : null;
+      if (!cell || !grid.contains(cell)) return;
+      painting = { mark: cell.dataset.filled !== 'true', painted: new Set() };
+      suppressClick = true;
+      applyPaintAt(cell);
+    });
+    document.addEventListener('pointermove', (event) => {
+      if (!painting) return;
+      const under = document.elementFromPoint(event.clientX, event.clientY);
+      const cell = under instanceof Element ? under.closest<HTMLButtonElement>('button.heatmap-cell[data-date-key]') : null;
+      // render() rebuilds the grid on each toggle, so match by prefix in the
+      // live document rather than against the detached original grid.
+      if (cell && document.contains(cell) && cell.dataset.focusKey?.startsWith(prefix)) {
+        applyPaintAt(cell);
+      }
+    });
+    document.addEventListener('pointerup', () => {
+      if (!painting) return;
+      painting = null;
+      setTimeout(() => { suppressClick = false; }, 0);
+    });
+  }
+
   // Roving tabindex: one Tab stop per grid, arrow keys move between days.
   // Without this a single habit contributes 364 tab stops.
   const cells = new Map<string, HTMLButtonElement>();
@@ -228,6 +271,7 @@ export function buildHeatmap(options: HeatmapOptions): HTMLElement {
       cell.className = 'heatmap-cell';
       cell.dataset.filled = fill ? 'true' : 'false';
       cell.dataset.focusKey = `${prefix}${dateKey}`;
+      cell.dataset.dateKey = dateKey;
       cell.setAttribute('aria-label', options.labelFor(dateKey));
       if (dialog) {
         cell.setAttribute('aria-haspopup', 'dialog');
@@ -248,7 +292,10 @@ export function buildHeatmap(options: HeatmapOptions): HTMLElement {
       cell.disabled = options.disabled ?? false;
       cell.addEventListener('keydown', (event) => handleKey(event, columnIndex, rowIndex));
       if (options.onSelect) {
-        cell.addEventListener('click', () => options.onSelect?.(dateKey));
+        cell.addEventListener('click', () => {
+          if (suppressClick) return;
+          options.onSelect?.(dateKey);
+        });
       }
       cells.set(`${columnIndex}:${rowIndex}`, cell);
       order.push(cell);
