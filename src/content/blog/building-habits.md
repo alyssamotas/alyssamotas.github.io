@@ -15,7 +15,7 @@ That's why I built the habit tracker on this site. It's simple:
 2. Check it off each day you complete it
 3. Watch your streak grow
 
-The data lives in Supabase, so it persists across devices and browser sessions.
+Data stays in your browser by default, or in Supabase when you configure it.
 
 ## A few tips
 

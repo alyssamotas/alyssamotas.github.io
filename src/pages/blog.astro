@@ -1,0 +1,30 @@
+---
+import { getCollection } from 'astro:content';
+import Layout from '../layouts/Layout.astro';
+
+const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+---
+
+<Layout title="Blog" description="Notes on software, productivity, and habit tracking.">
+  <div class="max-w-3xl">
+    <h1 class="text-3xl font-semibold ink mb-6">Blog</h1>
+
+    <ul class="space-y-4">
+      {posts.map((post) => (
+        <li class="py-4 border-b border-[var(--hairline)] last:border-0">
+          <a href={`/blog/${post.id}`} class="group block">
+            <h2 class="text-base font-medium ink group-hover:accent-text transition-colors">
+              {post.data.title}
+            </h2>
+            <p class="mt-1 text-sm ink-soft">{post.data.description}</p>
+            <time class="mt-2 block text-xs ink-muted" datetime={post.data.pubDate.toISOString()}>
+              {post.data.pubDate.toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric' })}
+            </time>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Layout>

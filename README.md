@@ -7,7 +7,7 @@ Redivonaut is a personal site with a habit tracker that actually works offline. 
 - `/` — identity page with links to the projects below.
 - `/habits` — add, edit, and delete habits; one 52-week heatmap per habit; click any day to toggle it, or use the arrow keys once a cell has focus; current and longest streak per habit.
 - `/mood` — one of five ordered moods per local day, over the same 52-week heatmap. Pick today or click any past day; clearing a day removes the entry.
-- Blog — the pages are removed; the markdown stays in `src/content/blog/`.
+- Blog — `/blog` lists published markdown posts from `src/content/blog/`; `draft: true` hides a post.
 
 Data lives in `localStorage` by default. No account, no network, no backend.
 
@@ -58,4 +58,4 @@ in both themes. Edit a token or add a colour and it tells you which pair broke.
 
 ## Deploy
 
-`.github/workflows/deploy.yml` targets GitHub Pages. Two things gate it: `site` in `astro.config.mjs` (issue #2), and enabling Pages with Source: *GitHub Actions*. Do not set the Supabase env vars in the build until the schema is applied — an unconfigured site falls back to local mode cleanly, a half-configured one does not.
+`.github/workflows/deploy.yml` targets GitHub Pages. `site` in `astro.config.mjs` is `https://redivonaut.github.io` for this `redivonaut.github.io` user site, with no `base`. Enable Pages with Source: *GitHub Actions*. Do not set the Supabase env vars in the build until the schema is applied — an unconfigured site falls back to local mode cleanly, a half-configured one does not.
