@@ -6,7 +6,7 @@
  * monthLabelsFor) lives in habits.ts and is what the Node fixtures exercise.
  * Both /habits and /mood render through this one function.
  */
-import { deriveEdge } from './contrast.ts';
+import { blendColor, deriveEdge } from './contrast.ts';
 import { monthLabelsFor, toLocalDateKey } from './habits.ts';
 
 const WEEKDAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -89,7 +89,9 @@ export function buildHeatmap(options: HeatmapOptions): HTMLElement {
   // pages re-render when the theme toggles so the edge follows the theme.
   const styles = getComputedStyle(document.documentElement);
   const edgeToken = styles.getPropertyValue('--heat-edge').trim() || 'rgb(0 0 0 / 0.45)';
-  const emptyToken = styles.getPropertyValue('--heat-empty').trim() || '#d8dde5';
+  const emptyToken = styles.getPropertyValue('--heat-empty').trim() || '#d9dcde';
+  const raisedToken = styles.getPropertyValue('--surface-raised').trim() || '#e9eaeb';
+  const softFills = !document.documentElement.classList.contains('dark');
 
   const wrapper = document.createElement('div');
   wrapper.className = 'heatmap';
@@ -279,8 +281,10 @@ export function buildHeatmap(options: HeatmapOptions): HTMLElement {
         cell.setAttribute('aria-pressed', fill ? 'true' : 'false');
       }
       if (fill) {
-        cell.style.backgroundColor = fill;
-        cell.style.boxShadow = `inset 0 0 0 1px ${deriveEdge(fill, edgeToken, emptyToken)}`;
+        // Bright pastels glare in light mode; blend them slightly toward the card.
+        const paintedFill = softFills ? blendColor(fill, raisedToken, 0.85) : fill;
+        cell.style.backgroundColor = paintedFill;
+        cell.style.boxShadow = `inset 0 0 0 1px ${deriveEdge(paintedFill, edgeToken, emptyToken)}`;
       } else if (options.emptyFill) {
         cell.style.backgroundColor = options.emptyFill;
       }

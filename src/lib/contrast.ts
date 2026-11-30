@@ -123,6 +123,19 @@ export function contrast(a: Rgb, b: Rgb): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/** Blend a fill toward its surface, e.g. to soften bright colours in light mode. */
+export function blendColor(color: string, background: string, colorWeight = 0.85): string {
+  const bg = parseColor(background);
+  const opaqueColor = composite(parseColor(color), bg);
+  const w = Math.min(1, Math.max(0, colorWeight));
+  return formatColor({
+    r: opaqueColor.r * w + bg.r * (1 - w),
+    g: opaqueColor.g * w + bg.g * (1 - w),
+    b: opaqueColor.b * w + bg.b * (1 - w),
+    a: 1,
+  });
+}
+
 function formatColor({ r, g, b, a }: Rgb): string {
   return `rgb(${Math.round(r)} ${Math.round(g)} ${Math.round(b)} / ${a.toFixed(2)})`;
 }

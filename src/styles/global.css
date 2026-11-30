@@ -26,19 +26,19 @@
   color-scheme: light;
 
   /* Generated palette: gunmetal/silver neutrals, pacific-cyan accent. */
-  --surface: #f2f2f3;        /* gunmetal-50 */
-  --surface-raised: #f3f3f2; /* silver-50 / gunmetal-50 blend */
-  --surface-sunken: #e4e6e7; /* gunmetal-100 */
+  --surface: #e4e6e7;        /* gunmetal-100 */
+  --surface-raised: #e9eaeb; /* gunmetal-100/50 blend */
+  --surface-sunken: #d9dcde; /* gunmetal-100/200 blend */
 
   --ink: #181a1b;       /* gunmetal-900 */
-  --ink-soft: #494e50;  /* gunmetal-700 */
-  --ink-muted: #61686b; /* gunmetal-600 */
+  --ink-soft: #303436;  /* gunmetal-800 */
+  --ink-muted: #494e50; /* gunmetal-700 */
   --accent: #3a585f;    /* pacific-cyan-700 */
   --danger: #b3261e;
   --success: #166534;
 
   --shadow-light: #ffffff;
-  --shadow-dark: #c9cdcf; /* gunmetal-200 */
+  --shadow-dark: #afb4b6; /* gunmetal-300 */
   --shadow-raised: 0 2px 5px var(--shadow-dark);
   --shadow-raised-sm: 0 1px 2px var(--shadow-dark);
   --shadow-inset: inset 0 1px 2px var(--shadow-dark), inset 0 -1px 0 var(--shadow-light);
