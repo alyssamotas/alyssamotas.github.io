@@ -7,7 +7,7 @@
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { composite, contrast, deriveEdge, parseColor } from '../src/lib/contrast.ts';
+import { blendColor, composite, contrast, deriveEdge, parseColor } from '../src/lib/contrast.ts';
 import { HABIT_PALETTE } from '../src/lib/palette.ts';
 import { MOOD_LEVELS } from '../src/lib/moods.ts';
 
@@ -79,8 +79,11 @@ for (const theme of [
 
   for (const fill of fills) {
     check(`${theme.name}: ${fill.name} (${fill.value}) derived edge on empty >= 3:1`, () => {
-      const derived = deriveEdge(fill.value, edgeToken, emptyToken);
-      const effectiveFill = composite(parseColor(fill.value), heatEmpty);
+      const painted = theme.name === 'light'
+        ? blendColor(fill.value, token(theme.block, 'surface-raised'), 0.85)
+        : fill.value;
+      const derived = deriveEdge(painted, edgeToken, emptyToken);
+      const effectiveFill = composite(parseColor(painted), heatEmpty);
       const edge = composite(parseColor(derived), effectiveFill);
       const ratio = contrast(edge, heatEmpty);
       assert.ok(ratio >= 3, `${fill.name} edge is ${ratio.toFixed(2)}:1`);

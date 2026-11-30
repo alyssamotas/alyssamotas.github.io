@@ -25,7 +25,7 @@ create extension if not exists pgcrypto;
 create table if not exists public.habits (
   id         uuid primary key default gen_random_uuid(),
   name       text not null check (char_length(btrim(name)) between 1 and 100),
-  color      text not null default '#3b82f6',
+  color      text not null default '#93c5fd',
   created_at timestamptz not null default now()
 );
 --

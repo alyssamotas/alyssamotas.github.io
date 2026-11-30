@@ -3,7 +3,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: 'Nunito', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 /* Text tiers as real utilities so `hover:ink` and friends work. */
@@ -25,53 +25,54 @@
 :root {
   color-scheme: light;
 
-  --surface: #eceff4;
-  --surface-raised: #f3f5f9;
-  --surface-sunken: #e3e6ec;
+  /* Generated palette: gunmetal/silver neutrals, pacific-cyan accent. */
+  --surface: #e4e6e7;        /* gunmetal-100 */
+  --surface-raised: #e9eaeb; /* gunmetal-100/50 blend */
+  --surface-sunken: #d9dcde; /* gunmetal-100/200 blend */
 
-  --ink: #191c21;
-  --ink-soft: #454b55;
-  --ink-muted: #5a616c;
-  --accent: #1d4ed8;
+  --ink: #181a1b;       /* gunmetal-900 */
+  --ink-soft: #303436;  /* gunmetal-800 */
+  --ink-muted: #494e50; /* gunmetal-700 */
+  --accent: #3a585f;    /* pacific-cyan-700 */
   --danger: #b3261e;
   --success: #166534;
 
   --shadow-light: #ffffff;
-  --shadow-dark: #c5cad4;
-  --shadow-raised: 5px 5px 10px var(--shadow-dark), -5px -5px 10px var(--shadow-light);
-  --shadow-raised-sm: 3px 3px 6px var(--shadow-dark), -3px -3px 6px var(--shadow-light);
-  --shadow-inset: inset 2px 2px 5px var(--shadow-dark), inset -2px -2px 5px var(--shadow-light);
+  --shadow-dark: #afb4b6; /* gunmetal-300 */
+  --shadow-raised: 0 2px 5px var(--shadow-dark);
+  --shadow-raised-sm: 0 1px 2px var(--shadow-dark);
+  --shadow-inset: inset 0 1px 2px var(--shadow-dark), inset 0 -1px 0 var(--shadow-light);
 
-  --hairline: #d3d8e0;
-  --heat-empty: #d8dde5;
+  --hairline: #c9cdcf;   /* gunmetal-200 */
+  --heat-empty: #c9cdcf; /* gunmetal-200 */
   --heat-edge: rgb(0 0 0 / 0.45);
-  --focus-ring: #1d4ed8;
+  --focus-ring: #3a585f; /* pacific-cyan-700 */
 }
 
 .dark {
   color-scheme: dark;
 
-  --surface: #1b1e23;
-  --surface-raised: #22262c;
-  --surface-sunken: #16181c;
+  --surface: #181a1b;        /* gunmetal-900 */
+  --surface-raised: #242728; /* gunmetal-800/900 blend */
+  --surface-sunken: #111213; /* gunmetal-950 */
 
-  --ink: #e9ecf0;
-  --ink-soft: #b4bac3;
-  --ink-muted: #99a0aa;
-  --accent: #93b4ff;
+  --ink: #f2f2f3;       /* gunmetal-50 */
+  --ink-soft: #c9cdcf;  /* gunmetal-200 */
+  --ink-muted: #afb4b6; /* gunmetal-300 */
+  --accent: #a0bec5;    /* pacific-cyan-300 */
   --danger: #ffb4ab;
   --success: #7ee2a8;
 
-  --shadow-light: #262b33;
-  --shadow-dark: #0e1013;
-  --shadow-raised: 5px 5px 12px var(--shadow-dark), -5px -5px 12px var(--shadow-light);
-  --shadow-raised-sm: 3px 3px 7px var(--shadow-dark), -3px -3px 7px var(--shadow-light);
-  --shadow-inset: inset 2px 2px 6px var(--shadow-dark), inset -2px -2px 6px var(--shadow-light);
+  --shadow-light: #494e50; /* gunmetal-700 */
+  --shadow-dark: #111213;  /* gunmetal-950 */
+  --shadow-raised: 0 3px 8px var(--shadow-dark);
+  --shadow-raised-sm: 0 1px 3px var(--shadow-dark);
+  --shadow-inset: inset 0 1px 3px var(--shadow-dark), inset 0 -1px 0 var(--shadow-light);
 
-  --hairline: #30353d;
-  --heat-empty: #2b3037;
+  --hairline: #494e50;     /* gunmetal-700 */
+  --heat-empty: #29343d;   /* blue-slate-800 */
   --heat-edge: rgb(255 255 255 / 0.5);
-  --focus-ring: #93b4ff;
+  --focus-ring: #a0bec5;   /* pacific-cyan-300 */
 }
 
 @layer base {
@@ -84,12 +85,19 @@
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
+
+  /* Drag-painting must not select the habit name, streak, or labels. */
+  body.heatmap-painting,
+  body.heatmap-painting * {
+    user-select: none;
+  }
 }
 
 @layer components {
-  /* Surfaces. Depth, not borders, separates layers. */
+  /* Surfaces: a hairline plus a soft shadow carries separation. */
   .surface-card {
     background-color: var(--surface-raised);
+    border: 1px solid var(--hairline);
     box-shadow: var(--shadow-raised);
     border-radius: 0.875rem;
   }
@@ -97,6 +105,11 @@
   .surface-bar {
     background-color: var(--surface);
     box-shadow: 0 10px 18px -16px var(--shadow-dark);
+  }
+
+  /* Mood cards: same low-contrast wash as habit cards, using the accent hue. */
+  .accent-card {
+    background-color: color-mix(in srgb, var(--accent) 6%, var(--surface));
   }
 
   /* Controls. */
@@ -108,7 +121,10 @@
     transition: box-shadow 120ms ease, transform 120ms ease;
   }
 
-  .neu-button:hover { box-shadow: var(--shadow-raised); }
+  .neu-button:hover {
+    background-color: var(--surface-sunken);
+    box-shadow: var(--shadow-raised);
+  }
 
   .neu-button:active {
     box-shadow: var(--shadow-inset);
@@ -128,7 +144,7 @@
   }
 
   .neu-button-quiet:hover {
-    color: var(--ink);
+    color: var(--accent);
     background-color: var(--surface-sunken);
   }
 
@@ -140,54 +156,193 @@
     color: var(--ink);
   }
 
+  .neu-input:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-inset), 0 0 0 2px var(--focus-ring);
+  }
+
   .neu-input::placeholder { color: var(--ink-muted); }
+
+  /* Local-only notice: a warning banner, not part of the add-habit form. */
+  .local-warning {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--hairline);
+    border-left: 3px solid var(--accent);
+    border-radius: 0.75rem;
+    background-color: var(--surface-raised);
+    box-shadow: var(--shadow-raised-sm);
+  }
+
+  /* Compact, real buttons for per-habit Edit / Delete actions. */
+  .habit-action {
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--ink-soft);
+    transition: color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
+  }
+
+  .habit-action:hover {
+    color: var(--ink);
+    background-color: var(--surface-sunken);
+    box-shadow: 0 0 0 1px var(--hairline);
+  }
+
+  .habit-action--danger { color: var(--danger); }
+
+  .habit-action--danger:hover {
+    color: var(--danger);
+    background-color: var(--surface-sunken);
+    box-shadow: 0 0 0 1px var(--danger);
+  }
+
+  .habit-action:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  /* The cog appears on hover; Edit/Delete live in a separate popover. */
+  .habit-actions {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.375rem;
+    margin: -0.375rem;
+  }
+
+  .habit-actions__toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.25rem;
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+
+  .habit-actions:hover .habit-actions__toggle,
+  .habit-actions:focus-within .habit-actions__toggle {
+    opacity: 1;
+  }
+
+  .habit-actions__menu {
+    position: absolute;
+    right: calc(100% + 0.25rem);
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border: 1px solid var(--hairline);
+    border-radius: 0.5rem;
+    background-color: var(--surface-raised);
+    box-shadow: var(--shadow-raised-sm);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 120ms ease;
+  }
+
+  /* Bridge the small gap so moving from the cog to the menu keeps it open. */
+  .habit-actions__menu::before {
+    content: '';
+    position: absolute;
+    left: 100%;
+    top: 0;
+    width: 0.25rem;
+    height: 100%;
+  }
+
+  .habit-actions__menu.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  /* Native picker styled as another circle alongside the default swatches. */
+  .color-input-circle {
+    appearance: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 1px solid var(--hairline);
+    border-radius: 9999px;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .color-input-circle::-webkit-color-swatch-wrapper { padding: 0; }
+
+  .color-input-circle::-webkit-color-swatch {
+    border: 0;
+    border-radius: 9999px;
+  }
+
+  .color-input-circle::-moz-color-swatch {
+    border: 0;
+    border-radius: 9999px;
+  }
 
   /* Heatmap: 52 columns x 7 rows, scrollable, current week in view. */
   .heatmap {
     display: flex;
-    gap: 0.375rem;
+    gap: 0.5rem;
     align-items: flex-start;
     max-width: 100%;
   }
 
   .heatmap-gutter {
     display: grid;
-    grid-template-rows: repeat(7, 11px);
-    gap: 3px;
-    padding-top: 16px;
+    grid-template-rows: repeat(7, 16px);
+    gap: 4px;
+    padding-top: 18px;
     flex: none;
   }
 
   .heatmap-gutter span {
-    font-size: 8px;
-    line-height: 11px;
+    font-size: 9px;
+    line-height: 16px;
     color: var(--ink-muted);
   }
 
   .heatmap-scroll {
     overflow-x: auto;
     max-width: 100%;
-    padding-bottom: 4px;
-    scrollbar-width: thin;
+    padding-bottom: 2px;
+    /* Scrolling stays available by wheel, touch, and arrow keys; no bar. */
+    scrollbar-width: none;
+  }
+
+  .heatmap-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .heatmap-scroll.is-panning {
+    cursor: grabbing;
+    user-select: none;
   }
 
   .heatmap-inner {
     display: inline-flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 4px;
   }
 
   .heatmap-months {
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: 11px;
-    gap: 3px;
-    height: 13px;
+    grid-auto-columns: 16px;
+    gap: 4px;
+    height: 14px;
   }
 
   .heatmap-months span {
-    font-size: 8px;
-    line-height: 13px;
+    font-size: 9px;
+    line-height: 14px;
     color: var(--ink-muted);
     white-space: nowrap;
     overflow: visible;
@@ -196,17 +351,17 @@
   .heatmap-grid {
     display: grid;
     grid-auto-flow: column;
-    grid-template-rows: repeat(7, 11px);
-    grid-auto-columns: 11px;
-    gap: 3px;
+    grid-template-rows: repeat(7, 16px);
+    grid-auto-columns: 16px;
+    gap: 4px;
   }
 
   .heatmap-cell {
-    width: 11px;
-    height: 11px;
+    width: 16px;
+    height: 16px;
     padding: 0;
     border: 0;
-    border-radius: 3px;
+    border-radius: 4px;
     background-color: var(--heat-empty);
     cursor: pointer;
   }
@@ -218,7 +373,8 @@
 
   .heatmap-cell.is-today {
     outline: 1.5px solid var(--accent);
-    outline-offset: 1px;
+    /* Draw inside the cell so the last column is not clipped by the scroller. */
+    outline-offset: -1.5px;
   }
 
   .heatmap-cell:disabled {
@@ -226,9 +382,13 @@
     opacity: 1;
   }
 
-  /* Future days are inert placeholders, so they must not invite a click. */
+  /* Future days are inert placeholders: keep the grid shape, but recede. */
   span.heatmap-cell {
     cursor: default;
+  }
+
+  .heatmap-cell.is-future {
+    opacity: 0;
   }
 
   /* Day picker anchored to a heatmap cell. */

@@ -23,11 +23,11 @@ export interface MoodLevelDefinition {
 
 /** Ordered worst to best. The picker renders exactly this order. */
 export const MOOD_LEVELS: MoodLevelDefinition[] = [
-  { level: 1, label: 'Awful', color: '#991b1b' },
-  { level: 2, label: 'Bad', color: '#dc2626' },
-  { level: 3, label: 'OK', color: '#d97706' },
-  { level: 4, label: 'Good', color: '#65a30d' },
-  { level: 5, label: 'Great', color: '#15803d' },
+  { level: 1, label: 'Awful', color: '#fca5a5' },
+  { level: 2, label: 'Bad', color: '#fdba74' },
+  { level: 3, label: 'OK', color: '#fcd34d' },
+  { level: 4, label: 'Good', color: '#bef264' },
+  { level: 5, label: 'Great', color: '#86efac' },
 ];
 
 export function isMoodLevel(value: number): value is MoodLevel {

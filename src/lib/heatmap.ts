@@ -6,7 +6,7 @@
  * monthLabelsFor) lives in habits.ts and is what the Node fixtures exercise.
  * Both /habits and /mood render through this one function.
  */
-import { deriveEdge } from './contrast.ts';
+import { blendColor, deriveEdge } from './contrast.ts';
 import { monthLabelsFor, toLocalDateKey } from './habits.ts';
 
 const WEEKDAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -16,6 +16,10 @@ export interface HeatmapOptions {
   columns: Array<Array<string | null>>;
   /** Fill colour for a day, or null when the day is empty. */
   fillFor(dateKey: string): string | null;
+  /** Optional fill for unmarked days, e.g. a faint tint of the habit colour. */
+  emptyFill?: string;
+  /** Let a left-button drag mark/unmark cells (habits only; moods keep the picker). */
+  paint?: boolean;
   /** Accessible name for a day's cell. */
   labelFor(dateKey: string): string;
   /** Prefix for data-focus-key, e.g. "habit-id:" or "mood:". */
@@ -85,7 +89,9 @@ export function buildHeatmap(options: HeatmapOptions): HTMLElement {
   // pages re-render when the theme toggles so the edge follows the theme.
   const styles = getComputedStyle(document.documentElement);
   const edgeToken = styles.getPropertyValue('--heat-edge').trim() || 'rgb(0 0 0 / 0.45)';
-  const emptyToken = styles.getPropertyValue('--heat-empty').trim() || '#d8dde5';
+  const emptyToken = styles.getPropertyValue('--heat-empty').trim() || '#d9dcde';
+  const raisedToken = styles.getPropertyValue('--surface-raised').trim() || '#e9eaeb';
+  const softFills = !document.documentElement.classList.contains('dark');
 
   const wrapper = document.createElement('div');
   wrapper.className = 'heatmap';
@@ -102,6 +108,46 @@ export function buildHeatmap(options: HeatmapOptions): HTMLElement {
   const scroll = document.createElement('div');
   scroll.className = 'heatmap-scroll';
 
+  // Middle-button drag pans the 52-week strip, like a canvas application.
+  let pan: { startX: number; startScroll: number } | null = null;
+  scroll.addEventListener('mousedown', (event) => {
+    if (event.button === 1) event.preventDefault();
+  });
+  scroll.addEventListener('auxclick', (event) => {
+    if (event.button === 1) event.preventDefault();
+  });
+  scroll.addEventListener('pointerdown', (event) => {
+    if (event.button !== 1) return;
+    event.preventDefault();
+    pan = { startX: event.clientX, startScroll: scroll.scrollLeft };
+    scroll.setPointerCapture(event.pointerId);
+    scroll.classList.add('is-panning');
+  });
+  scroll.addEventListener('pointermove', (event) => {
+    if (!pan) return;
+    scroll.scrollLeft = pan.startScroll - (event.clientX - pan.startX);
+  });
+  function endPan(event: PointerEvent): void {
+    if (!pan) return;
+    pan = null;
+    if (scroll.hasPointerCapture(event.pointerId)) scroll.releasePointerCapture(event.pointerId);
+    scroll.classList.remove('is-panning');
+  }
+  scroll.addEventListener('pointerup', endPan);
+  scroll.addEventListener('pointercancel', endPan);
+
+  // The strip is horizontal; let a vertical wheel scroll it instead of the page.
+  scroll.addEventListener(
+    'wheel',
+    (event) => {
+      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      if (scroll.scrollWidth <= scroll.clientWidth) return;
+      event.preventDefault();
+      scroll.scrollLeft += event.deltaY;
+    },
+    { passive: false }
+  );
+
   const inner = document.createElement('div');
   inner.className = 'heatmap-inner';
 
@@ -116,6 +162,51 @@ export function buildHeatmap(options: HeatmapOptions): HTMLElement {
 
   const grid = document.createElement('div');
   grid.className = 'heatmap-grid';
+
+  // Drag-painting: the first cell decides whether the stroke marks or clears.
+  // Each cell is visited once, then the click that follows pointerup is ignored.
+  let painting: { mark: boolean; painted: Set<string> } | null = null;
+  let suppressClick = false;
+
+  function applyPaintAt(cell: HTMLButtonElement): void {
+    if (!painting || !options.onSelect) return;
+    const key = cell.dataset.dateKey;
+    if (!key || painting.painted.has(key)) return;
+    if ((cell.dataset.filled === 'true') === painting.mark) return;
+    painting.painted.add(key);
+    options.onSelect(key);
+  }
+
+  if (options.paint && !options.disabled) {
+    grid.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      const target = event.target;
+      const cell = target instanceof Element ? target.closest<HTMLButtonElement>('button.heatmap-cell[data-date-key]') : null;
+      if (!cell || !grid.contains(cell)) return;
+      painting = { mark: cell.dataset.filled !== 'true', painted: new Set() };
+      suppressClick = true;
+      document.body.classList.add('heatmap-painting');
+      applyPaintAt(cell);
+    });
+    document.addEventListener('pointermove', (event) => {
+      if (!painting) return;
+      const under = document.elementFromPoint(event.clientX, event.clientY);
+      const cell = under instanceof Element ? under.closest<HTMLButtonElement>('button.heatmap-cell[data-date-key]') : null;
+      // render() rebuilds the grid on each toggle, so match by prefix in the
+      // live document rather than against the detached original grid.
+      if (cell && document.contains(cell) && cell.dataset.focusKey?.startsWith(prefix)) {
+        applyPaintAt(cell);
+      }
+    });
+    function endPaint(): void {
+      if (!painting) return;
+      painting = null;
+      document.body.classList.remove('heatmap-painting');
+      setTimeout(() => { suppressClick = false; }, 0);
+    }
+    document.addEventListener('pointerup', endPaint);
+    document.addEventListener('pointercancel', endPaint);
+  }
 
   // Roving tabindex: one Tab stop per grid, arrow keys move between days.
   // Without this a single habit contributes 364 tab stops.
@@ -174,7 +265,7 @@ export function buildHeatmap(options: HeatmapOptions): HTMLElement {
       if (dateKey === null) {
         // Keep the 7-row column shape without offering a clickable future day.
         const placeholder = document.createElement('span');
-        placeholder.className = 'heatmap-cell';
+        placeholder.className = 'heatmap-cell is-future';
         placeholder.setAttribute('aria-hidden', 'true');
         grid.append(placeholder);
         return;
@@ -186,6 +277,7 @@ export function buildHeatmap(options: HeatmapOptions): HTMLElement {
       cell.className = 'heatmap-cell';
       cell.dataset.filled = fill ? 'true' : 'false';
       cell.dataset.focusKey = `${prefix}${dateKey}`;
+      cell.dataset.dateKey = dateKey;
       cell.setAttribute('aria-label', options.labelFor(dateKey));
       if (dialog) {
         cell.setAttribute('aria-haspopup', 'dialog');
@@ -193,8 +285,12 @@ export function buildHeatmap(options: HeatmapOptions): HTMLElement {
         cell.setAttribute('aria-pressed', fill ? 'true' : 'false');
       }
       if (fill) {
-        cell.style.backgroundColor = fill;
-        cell.style.boxShadow = `inset 0 0 0 1px ${deriveEdge(fill, edgeToken, emptyToken)}`;
+        // Bright pastels glare in light mode; blend them slightly toward the card.
+        const paintedFill = softFills ? blendColor(fill, raisedToken, 0.85) : fill;
+        cell.style.backgroundColor = paintedFill;
+        cell.style.boxShadow = `inset 0 0 0 1px ${deriveEdge(paintedFill, edgeToken, emptyToken)}`;
+      } else if (options.emptyFill) {
+        cell.style.backgroundColor = options.emptyFill;
       }
       if (dateKey === todayKey) {
         cell.classList.add('is-today');
@@ -204,7 +300,10 @@ export function buildHeatmap(options: HeatmapOptions): HTMLElement {
       cell.disabled = options.disabled ?? false;
       cell.addEventListener('keydown', (event) => handleKey(event, columnIndex, rowIndex));
       if (options.onSelect) {
-        cell.addEventListener('click', () => options.onSelect?.(dateKey));
+        cell.addEventListener('click', () => {
+          if (suppressClick) return;
+          options.onSelect?.(dateKey);
+        });
       }
       cells.set(`${columnIndex}:${rowIndex}`, cell);
       order.push(cell);

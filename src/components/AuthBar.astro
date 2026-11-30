@@ -12,11 +12,21 @@ const configured = isConfigured();
 
 <div
   id="auth-root"
-  class="text-sm ink-soft"
+  class={configured ? 'surface-card p-5 text-sm ink-soft' : 'text-sm ink-soft'}
   data-configured={configured ? 'true' : 'false'}
 >
-  <p id="auth-local-note" class={configured ? 'hidden' : ''}>
-    Local mode — data stays in this browser. Sign-in is disabled until Supabase is configured.
+  <p id="auth-local-note" class={configured ? 'hidden' : 'local-warning'}>
+    <svg
+      class="accent-text mt-0.5 h-4 w-4 shrink-0"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+    >
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+    </svg>
+    <span>Local mode — data stays in this browser. Sign-in is disabled until Supabase is configured.</span>
   </p>
 
   <form id="auth-form" class={configured ? 'flex flex-col sm:flex-row gap-2 items-start sm:items-end' : 'hidden'}>
