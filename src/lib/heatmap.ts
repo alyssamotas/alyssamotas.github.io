@@ -185,6 +185,7 @@ export function buildHeatmap(options: HeatmapOptions): HTMLElement {
       if (!cell || !grid.contains(cell)) return;
       painting = { mark: cell.dataset.filled !== 'true', painted: new Set() };
       suppressClick = true;
+      document.body.classList.add('heatmap-painting');
       applyPaintAt(cell);
     });
     document.addEventListener('pointermove', (event) => {
@@ -197,11 +198,14 @@ export function buildHeatmap(options: HeatmapOptions): HTMLElement {
         applyPaintAt(cell);
       }
     });
-    document.addEventListener('pointerup', () => {
+    function endPaint(): void {
       if (!painting) return;
       painting = null;
+      document.body.classList.remove('heatmap-painting');
       setTimeout(() => { suppressClick = false; }, 0);
-    });
+    }
+    document.addEventListener('pointerup', endPaint);
+    document.addEventListener('pointercancel', endPaint);
   }
 
   // Roving tabindex: one Tab stop per grid, arrow keys move between days.
