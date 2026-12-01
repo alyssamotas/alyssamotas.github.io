@@ -72,6 +72,27 @@ check('local store updates name and color', async () => {
   assert.equal(updated.color, '#8b5cf6');
 });
 
+check('local store persists and clears an optional weekly goal', async () => {
+  const storage = memoryStorage();
+  const store = createLocalStore(storage);
+  const habit = await store.addHabit({ name: 'Run', color: '#10b981' });
+  assert.equal(habit.weeklyGoal, undefined);
+  // set
+  await store.updateHabit(habit.id, { weeklyGoal: 3 });
+  assert.equal((await store.listHabits())[0]?.weeklyGoal, 3);
+  // name/color-only update preserves the goal
+  await store.updateHabit(habit.id, { name: 'Run daily' });
+  let updated = (await store.listHabits())[0];
+  assert.equal(updated?.name, 'Run daily');
+  assert.equal(updated?.weeklyGoal, 3);
+  // explicit undefined clears it; key is then absent from raw storage
+  await store.updateHabit(habit.id, { weeklyGoal: undefined });
+  updated = (await store.listHabits())[0];
+  assert.equal(updated?.weeklyGoal, undefined);
+  const raw = JSON.parse(storage.getItem(HABITS_KEY) as string) as Array<Record<string, unknown>>;
+  assert.ok(!('weeklyGoal' in (raw[0] ?? {})), `weeklyGoal key must be absent, got ${JSON.stringify(raw[0])}`);
+});
+
 check('supabase store refuses reads and writes without a session', async () => {
   const store = createSupabaseStore({} as SupabaseClient, null);
   assert.equal(store.capabilities.canRead, false);
@@ -87,11 +108,27 @@ check('supabase store permits reads and writes with a session', async () => {
   assert.equal(store.capabilities.canWrite, true);
 });
 
+check('supabase updateHabit forwards name/color only, not weeklyGoal', async () => {
+  const calls: Array<Record<string, unknown>> = [];
+  const builder = {
+    update(patch: Record<string, unknown>) {
+      calls.push(patch);
+      return { eq: () => Promise.resolve({ data: null, error: null }) };
+    },
+  };
+  const client = { from: () => builder } as unknown as SupabaseClient;
+  const store = createSupabaseStore(client, {} as Session);
+  await store.updateHabit('any', { name: 'New', color: '#000000', weeklyGoal: 3 });
+  // `weeklyGoal` is localStorage-only; forwarding it would make PostgREST reject.
+  assert.deepEqual(calls, [{ name: 'New', color: '#000000' }]);
+});
+
 interface FakeMoodRow {
   id: string;
   date: string;
   level: number;
   created_at: string;
+  note?: string | null;
 }
 
 /** Minimal recording stand-in for the PostgREST chains mood-store.ts uses. */
@@ -102,7 +139,12 @@ function fakeMoodClient(initial: Array<{ date: string; level: number }> = []) {
       { id: crypto.randomUUID(), created_at: '2026-11-28T00:00:00.000Z', ...row },
     ])
   );
-  const calls: Array<{ op: 'select' | 'select-one' | 'upsert' | 'delete'; date?: string; level?: number }> = [];
+  const calls: Array<{
+    op: 'select' | 'select-one' | 'upsert' | 'delete';
+    date?: string;
+    level?: number;
+    note?: string | null;
+  }> = [];
 
   function builder() {
     let dateFilter = '';
@@ -125,11 +167,18 @@ function fakeMoodClient(initial: Array<{ date: string; level: number }> = []) {
         calls.push({ op: 'select-one', date: dateFilter });
         return Promise.resolve({ data: rows.get(dateFilter) ?? null, error: null });
       },
-      upsert(row: { date: string; level: number }, _options: unknown) {
-        calls.push({ op: 'upsert', date: row.date, level: row.level });
+      upsert(row: { date: string; level: number; note?: string | null }, _options: unknown) {
+        calls.push({
+          op: 'upsert',
+          date: row.date,
+          level: row.level,
+          ...(row.note !== undefined ? { note: row.note } : {}),
+        });
         const existing = rows.get(row.date);
+        // PostgREST only updates provided columns; `note` omitted preserves,
+        // `note: null` clears, a string sets.
         rows.set(row.date, existing
-          ? { ...existing, level: row.level }
+          ? { ...existing, level: row.level, ...(row.note !== undefined ? { note: row.note } : {}) }
           : { id: crypto.randomUUID(), created_at: '2026-11-28T00:00:00.000Z', ...row });
         return Promise.resolve({ data: null, error: null });
       },
@@ -165,6 +214,42 @@ check('local mood store sets, changes, and clears one entry per day', async () =
   assert.equal((await store.listMoods()).length, 0);
 });
 
+check('local mood store saves, preserves, trims, and clears an optional note', async () => {
+  const storage = memoryStorage();
+  const store = createLocalMoodStore(storage);
+  // Set a note when saving a mood.
+  await store.setMood('2026-11-27', 4, 'slept poorly, felt ok anyway');
+  assert.equal((await store.getMood('2026-11-27'))?.note, 'slept poorly, felt ok anyway');
+  // Re-setting the level without `note` preserves the note.
+  await store.setMood('2026-11-27', 5);
+  let entry = await store.getMood('2026-11-27');
+  assert.equal(entry?.level, 5);
+  assert.equal(entry?.note, 'slept poorly, felt ok anyway');
+  // An explicit string replaces; it is trimmed.
+  await store.setMood('2026-11-27', 5, '  great  ');
+  assert.equal((await store.getMood('2026-11-27'))?.note, 'great');
+  // An explicit empty string clears; `note` is then absent, not ''.
+  await store.setMood('2026-11-27', 5, '');
+  entry = await store.getMood('2026-11-27');
+  assert.equal(entry?.note, undefined);
+  assert.ok(!('note' in (entry as object)), `note key must be absent, got ${JSON.stringify(entry)}`);
+  assert.equal(entry?.level, 5);
+});
+
+check('local mood store drops a row whose note is not a string', async () => {
+  const storage = memoryStorage();
+  storage.setItem(MOODS_KEY, JSON.stringify([
+    { id: 'a', date: '2026-11-27', level: 3, created_at: 'x', note: 5 },
+    { id: 'b', date: '2026-11-26', level: 3, created_at: 'x', note: 'fine' },
+    { id: 'c', date: '2026-11-25', level: 3, created_at: 'x', note: null },
+  ]));
+  const store = createLocalMoodStore(storage);
+  const moods = await store.listMoods();
+  assert.equal(moods.length, 2);
+  assert.equal(moods.find((m) => m.id === 'b')?.note, 'fine');
+  assert.equal(moods.find((m) => m.id === 'c')?.note, undefined);
+});
+
 check('local mood store rejects a level outside the five', async () => {
   const store = createLocalMoodStore(memoryStorage());
   await assert.rejects(() => store.setMood('2026-11-27', 9 as MoodLevel), /level/);
@@ -194,6 +279,25 @@ check('supabase mood store issues no read when signed out', async () => {
   await assert.rejects(() => store.setMood('2026-11-27', 3), /Sign in/);
   await assert.rejects(() => store.clearMood('2026-11-27'), /Sign in/);
   assert.equal(calls.length, 0);
+});
+
+check('supabase mood store maps an optional note', async () => {
+  const { client, rows } = fakeMoodClient();
+  const store = createSupabaseMoodStore(client, {} as Session);
+  // No note on insert; then set; then clear with an empty string.
+  await store.setMood('2026-11-27', 4);
+  assert.equal((await store.getMood('2026-11-27'))?.note, undefined);
+  await store.setMood('2026-11-27', 4, '  fine  ');
+  assert.equal((await store.getMood('2026-11-27'))?.note, 'fine');
+  // Omitting `note` preserves; changing level keeps it.
+  await store.setMood('2026-11-27', 5);
+  const entry = await store.getMood('2026-11-27');
+  assert.equal(entry?.level, 5);
+  assert.equal(entry?.note, 'fine');
+  // Explicit empty string clears (column set to null).
+  await store.setMood('2026-11-27', 5, '');
+  assert.equal(rows.get('2026-11-27')?.note ?? null, null);
+  assert.equal((await store.getMood('2026-11-27'))?.note, undefined);
 });
 
 check('supabase mood store set/change/clear maps to upsert, upsert, delete', async () => {

@@ -27,7 +27,15 @@ export interface HabitStore {
   listHabits(): Promise<Habit[]>;
   listCompletions(): Promise<Completion[]>;
   addHabit(input: { name: string; color: string }): Promise<Habit>;
-  updateHabit(id: string, patch: { name?: string; color?: string }): Promise<void>;
+  /**
+   * `weeklyGoal` (a positive integer) sets a rolling 7-day target; pass
+   * `undefined` explicitly to clear it. Supabase mode persists `name`/`color`
+   * only; `weeklyGoal` is a localStorage feature (roadmap #30 Phase 1.2).
+   */
+  updateHabit(
+    id: string,
+    patch: { name?: string; color?: string; weeklyGoal?: number | undefined }
+  ): Promise<void>;
   deleteHabit(id: string): Promise<void>;
   toggleCompletion(habitId: string, dateKey: string): Promise<void>;
 }
@@ -149,7 +157,13 @@ export function createSupabaseStore(client: SupabaseClient, session: Session | n
 
     async updateHabit(id, patch) {
       requireSession();
-      const { error } = await client.from('habits').update(patch).eq('id', id);
+      // Only name/color exist in the Supabase `habits` table; `weeklyGoal` is a
+      // localStorage-only field (roadmap #30 Phase 1.2). Forwarding it would
+      // make PostgREST reject the whole update.
+      const update: { name?: string; color?: string } = {};
+      if (patch.name !== undefined) update.name = patch.name;
+      if (patch.color !== undefined) update.color = patch.color;
+      const { error } = await client.from('habits').update(update).eq('id', id);
       if (error) throw error;
     },
 

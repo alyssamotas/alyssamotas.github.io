@@ -13,6 +13,8 @@ export interface Habit {
   name: string;
   color: string;
   created_at: string;
+  /** Optional target completions per rolling 7-day week. Absent = no target. */
+  weeklyGoal?: number;
 }
 
 export interface Completion {
@@ -61,6 +63,31 @@ export function shiftMonth(year: number, month: number, delta: number): { year: 
 
 export function isCompletedOn(completions: Completion[], habitId: string, dateKey: string): boolean {
   return completions.some((completion) => completion.habit_id === habitId && completion.date === dateKey);
+}
+
+/** A weekly goal is a positive whole number; anything else means "no target". */
+export function isWeeklyGoal(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1;
+}
+
+/**
+ * Distinct completed days for a habit in the rolling 7-day window ending on
+ * `todayKey` (inclusive): `todayKey - 6` … `todayKey`. Local-calendar keys
+ * compare lexicographically because they are zero-padded YYYY-MM-DD.
+ */
+export function completionsInLast7Days(
+  completions: Completion[],
+  habitId: string,
+  todayKey: string
+): number {
+  const startKey = addDays(todayKey, -6);
+  const days = new Set<string>();
+  for (const completion of completions) {
+    if (completion.habit_id !== habitId) continue;
+    if (completion.date < startKey || completion.date > todayKey) continue;
+    days.add(completion.date);
+  }
+  return days.size;
 }
 
 const MONTH_NAMES = [

@@ -79,10 +79,58 @@ export function restoreHeatmapFocus(container: Element | null, focusKey: string 
   }
 }
 
+/**
+ * Styled hover/focus tooltip shared by every cell. A single floating element
+ * lives on <body> so the heatmap's scroll container can't clip it. Content is
+ * set with textContent (labels can include user-written notes); it is purely
+ * visual — the cell's aria-label carries the same string to screen readers.
+ */
+let tooltipEl: HTMLDivElement | null = null;
+
+function tooltip(): HTMLDivElement {
+  if (!tooltipEl) {
+    tooltipEl = document.createElement('div');
+    tooltipEl.className = 'heatmap-tooltip';
+    // Purely visual duplicate; the cell's aria-label carries it to assistive tech.
+    tooltipEl.setAttribute('aria-hidden', 'true');
+    document.body.append(tooltipEl);
+  }
+  return tooltipEl;
+}
+
+function hideTooltip(): void {
+  tooltipEl?.classList.remove('is-visible');
+}
+
+function showTooltip(cell: HTMLElement, label: string): void {
+  const el = tooltip();
+  el.textContent = label;
+  // Make it measurable before placing; CSS keeps it invisible until .is-visible.
+  el.classList.add('is-visible');
+
+  const rect = cell.getBoundingClientRect();
+  const pad = 8;
+  const width = el.offsetWidth;
+  const height = el.offsetHeight;
+  let left = rect.left + rect.width / 2 - width / 2;
+  left = Math.max(pad, Math.min(left, window.innerWidth - width - pad));
+  // Prefer above the cell; flip below when there isn't room; clamp vertically.
+  let top = rect.top - height - pad;
+  if (top < pad) top = rect.bottom + pad;
+  top = Math.max(pad, Math.min(top, window.innerHeight - height - pad));
+  el.style.left = `${left}px`;
+  el.style.top = `${top}px`;
+}
+
+// Cells rebuild on refresh; never leave a tooltip pointing at a removed cell.
+document.addEventListener('scroll', hideTooltip, true);
+window.addEventListener('resize', hideTooltip);
+
 export function buildHeatmap(options: HeatmapOptions): HTMLElement {
   const todayKey = toLocalDateKey();
   const prefix = options.focusKeyPrefix ?? '';
   const dialog = options.action === 'dialog';
+  hideTooltip();
 
   // Arbitrary habit colours need a per-cell edge that stays legible against
   // the empty cell in the active theme. Tokens are read at render time; the
@@ -278,7 +326,13 @@ export function buildHeatmap(options: HeatmapOptions): HTMLElement {
       cell.dataset.filled = fill ? 'true' : 'false';
       cell.dataset.focusKey = `${prefix}${dateKey}`;
       cell.dataset.dateKey = dateKey;
-      cell.setAttribute('aria-label', options.labelFor(dateKey));
+      const cellLabel = options.labelFor(dateKey);
+      cell.setAttribute('aria-label', cellLabel);
+      // Styled tooltip on hover and keyboard focus; mirrors the accessible name.
+      cell.addEventListener('mouseenter', () => showTooltip(cell, cellLabel));
+      cell.addEventListener('mouseleave', hideTooltip);
+      cell.addEventListener('focus', () => showTooltip(cell, cellLabel));
+      cell.addEventListener('blur', hideTooltip);
       if (dialog) {
         cell.setAttribute('aria-haspopup', 'dialog');
       } else {

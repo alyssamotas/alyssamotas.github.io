@@ -117,6 +117,39 @@ check('malformed rows are rejected before restore', () => {
   assert.throws(() => parseBackup(JSON.stringify({ ...base, moods: [{ date: '2026-11-28', level: 9 }] })), /malformed moods/);
 });
 
+check('weekly goal targets survive backup/restore round-trip', () => {
+  const storage = new MemoryStorage();
+  const withGoal = { ...habit, weeklyGoal: 4 };
+  storage.setItem(HABITS_KEY, JSON.stringify([withGoal]));
+  const original = parseBackup(serializeBackup(storage));
+  const target = new MemoryStorage();
+  restoreBackup(original, target);
+  assert.deepEqual(createBackup(target).habits, [withGoal]);
+});
+
+check('a malformed weekly goal is rejected before restore', () => {
+  const base = { version: BACKUP_VERSION, exportedAt: '', habits: [], completions: [], moods: [] };
+  for (const weeklyGoal of [0, -1, 1.5, '3', null]) {
+    assert.throws(
+      () => parseBackup(JSON.stringify({ ...base, habits: [{ ...habit, weeklyGoal }] })),
+      /malformed habits/,
+      `weeklyGoal ${JSON.stringify(weeklyGoal)} should be rejected`
+    );
+  }
+});
+
+check('mood notes survive backup/restore round-trip', () => {
+  const storage = new MemoryStorage();
+  const withNote = { ...mood, note: 'slept poorly, felt ok anyway' };
+  storage.setItem(MOODS_KEY, JSON.stringify([withNote]));
+  const original = parseBackup(serializeBackup(storage));
+  const target = new MemoryStorage();
+  restoreBackup(original, target);
+  const restored = createBackup(target);
+  assert.deepEqual(restored.moods, [withNote]);
+  assert.equal(restored.moods[0].note, 'slept poorly, felt ok anyway');
+});
+
 check('restore validates again for callers that skip parseBackup', () => {
   const target = populated();
   const before = [...target.values.entries()];
