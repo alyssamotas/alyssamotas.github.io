@@ -97,13 +97,24 @@ check('local store drops an invalid weekly goal instead of persisting it', async
   const storage = memoryStorage();
   const store = createLocalStore(storage);
   const habit = await store.addHabit({ name: 'Run', color: '#10b981' });
-  await store.updateHabit(habit.id, { weeklyGoal: 3 });
-  // invalid values are not persisted (and wouldn't be readable back anyway)
-  for (const bad of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
-    await store.updateHabit(habit.id, { weeklyGoal: bad });
-    assert.equal((await store.listHabits())[0]?.weeklyGoal, undefined, `weeklyGoal ${bad}`);
+  const bad = [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY];
+  // no valid goal: an invalid patch never creates one
+  for (const value of bad) {
+    await store.updateHabit(habit.id, { weeklyGoal: value });
+    assert.equal((await store.listHabits())[0]?.weeklyGoal, undefined, `weeklyGoal ${value}`);
   }
-  const raw = JSON.parse(storage.getItem(HABITS_KEY) as string) as Array<Record<string, unknown>>;
+  let raw = JSON.parse(storage.getItem(HABITS_KEY) as string) as Array<Record<string, unknown>>;
+  assert.ok(!('weeklyGoal' in (raw[0] ?? {})), `weeklyGoal key must be absent, got ${JSON.stringify(raw[0])}`);
+  // with a valid goal set, a present-but-invalid patch preserves it; never persists invalid
+  await store.updateHabit(habit.id, { weeklyGoal: 3 });
+  for (const value of bad) {
+    await store.updateHabit(habit.id, { weeklyGoal: value });
+    assert.equal((await store.listHabits())[0]?.weeklyGoal, 3, `weeklyGoal ${value}`);
+  }
+  // explicit undefined clears
+  await store.updateHabit(habit.id, { weeklyGoal: undefined });
+  assert.equal((await store.listHabits())[0]?.weeklyGoal, undefined);
+  raw = JSON.parse(storage.getItem(HABITS_KEY) as string) as Array<Record<string, unknown>>;
   assert.ok(!('weeklyGoal' in (raw[0] ?? {})), `weeklyGoal key must be absent, got ${JSON.stringify(raw[0])}`);
 });
 

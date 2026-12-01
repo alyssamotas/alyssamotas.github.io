@@ -324,7 +324,7 @@ import DataTools from '../components/DataTools.astro';
     const current = moods.get(dateKey);
     if (!current) return;
     try {
-      await store.setMood(dateKey, current.level, popoverNote?.value ?? '');
+      await store.setMood(dateKey, current.level, popoverNote?.value);
       clearError();
       await refresh(dateKey);
       updateNoteButtons();

@@ -91,10 +91,21 @@ export function createLocalStore(storage: KeyValueStorage | null = defaultStorag
     async updateHabit(id, patch) {
       const habits = readHabits().map((habit) => {
         if (habit.id !== id) return habit;
-        const merged: Habit = { ...habit, ...patch };
-        // `weeklyGoal===undefined` clears; anything present that isn't a
-        // positive integer is dropped rather than persisted (reads + backup
-        // validation rely on a clean shape).
+        const merged: Habit = { ...habit };
+        // Provided fields override; an explicit `undefined` can't blank name/color.
+        if (patch.name !== undefined) merged.name = patch.name;
+        if (patch.color !== undefined) merged.color = patch.color;
+        // weeklyGoal, explicit-key:
+        //   key absent            → preserve existing
+        //   `weeklyGoal: undefined`→ clear
+        //   valid positive integer→ set
+        //   present but invalid   → keep prior; never persist invalid
+        if ('weeklyGoal' in patch) {
+          if (patch.weeklyGoal === undefined) merged.weeklyGoal = undefined;
+          else if (isWeeklyGoal(patch.weeklyGoal)) merged.weeklyGoal = patch.weeklyGoal;
+          else merged.weeklyGoal = habit.weeklyGoal;
+        }
+        // safety net: drop anything invalid; `undefined` key dropped by JSON.
         if (merged.weeklyGoal !== undefined && !isWeeklyGoal(merged.weeklyGoal)) {
           merged.weeklyGoal = undefined;
         }
