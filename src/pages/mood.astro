@@ -251,7 +251,7 @@ import DataTools from '../components/DataTools.astro';
     popoverLevels?.querySelector<HTMLButtonElement>('button')?.focus();
   }
 
-  // "Save note" only applies to a day that already has a mood; hide/disable
+  // "Save note" only applies to a day that already has a mood; disable
   // when there is nothing to attach the note to.
   function updateNoteButtons(): void {
     const hasMood = Boolean(openDate && moods.has(openDate));

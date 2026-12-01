@@ -67,7 +67,7 @@ export function isCompletedOn(completions: Completion[], habitId: string, dateKe
 
 /** A weekly goal is a positive whole number; anything else means "no target". */
 export function isWeeklyGoal(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1;
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 1;
 }
 
 /**

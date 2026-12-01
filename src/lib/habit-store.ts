@@ -10,7 +10,7 @@
  * Node process.
  */
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
-import type { Completion, Habit } from './habits.ts';
+import { isWeeklyGoal, type Completion, type Habit } from './habits.ts';
 
 export const HABITS_KEY = 'personal_website_habits';
 export const COMPLETIONS_KEY = 'personal_website_habits_completions';
@@ -89,9 +89,17 @@ export function createLocalStore(storage: KeyValueStorage | null = defaultStorag
     },
 
     async updateHabit(id, patch) {
-      const habits = readHabits().map((habit) =>
-        habit.id === id ? { ...habit, ...patch } : habit
-      );
+      const habits = readHabits().map((habit) => {
+        if (habit.id !== id) return habit;
+        const merged: Habit = { ...habit, ...patch };
+        // `weeklyGoal===undefined` clears; anything present that isn't a
+        // positive integer is dropped rather than persisted (reads + backup
+        // validation rely on a clean shape).
+        if (merged.weeklyGoal !== undefined && !isWeeklyGoal(merged.weeklyGoal)) {
+          merged.weeklyGoal = undefined;
+        }
+        return merged;
+      });
       writeJson(storage, HABITS_KEY, habits);
     },
 

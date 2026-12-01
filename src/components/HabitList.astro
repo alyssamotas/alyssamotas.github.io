@@ -91,6 +91,12 @@
     return store?.capabilities.canWrite ?? false;
   }
 
+  // Weekly targets are a localStorage-only feature; Supabase `habits` has no
+  // `weeklyGoal` column, so don't offer it (or render `X/Y`) in Supabase mode.
+  function isLocalMode(): boolean {
+    return store?.capabilities.mode !== 'supabase';
+  }
+
   function habitCompletions(habitId: string): Completion[] {
     return completions.filter((completion) => completion.habit_id === habitId);
   }
@@ -170,12 +176,12 @@
     streakText.textContent = `${streaks.current} day streak · best ${streaks.longest}`;
 
     // Optional per-habit weekly target: shown only when weeklyGoal is set.
+    // LocalStorage-only; hidden in Supabase mode.
     let goalText: HTMLElement | null = null;
-    if (isWeeklyGoal(habit.weeklyGoal)) {
+    if (isLocalMode() && isWeeklyGoal(habit.weeklyGoal)) {
       const done = completionsInLast7Days(completions, habit.id, todayKey);
       goalText = make('span', 'text-xs ink-muted whitespace-nowrap');
       goalText.textContent = `${done}/${habit.weeklyGoal} this week`;
-      goalText.setAttribute('aria-label', `${done} of ${habit.weeklyGoal} this week`);
     }
 
     const actions = make('div', 'habit-actions');
@@ -296,7 +302,8 @@
     });
 
     actions.append(save, cancel);
-    form.append(nameInput, colorPicker.element, goalInput, actions);
+    // Weekly target only offered in localStorage mode.
+    form.append(nameInput, colorPicker.element, ...(isLocalMode() ? [goalInput] : []), actions);
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -305,9 +312,10 @@
       if (!nextName) return;
       try {
         // Blank/invalid target clears it; valid positive integer sets it.
-        const rawGoal = goalInput.value.trim();
+        const rawGoal = isLocalMode() ? goalInput.value.trim() : '';
         const parsedGoal = rawGoal === '' ? undefined : Number(rawGoal);
-        const weeklyGoal = isWeeklyGoal(parsedGoal) ? parsedGoal : undefined;
+        // LocalStorage-only; Supabase adapter ignores `weeklyGoal` regardless.
+        const weeklyGoal = isLocalMode() && isWeeklyGoal(parsedGoal) ? parsedGoal : undefined;
         await store.updateHabit(habit.id, {
           name: nextName,
           color: colorPicker.input.value,

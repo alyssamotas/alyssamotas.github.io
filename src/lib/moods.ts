@@ -58,9 +58,9 @@ export function isMoodEntry(value: unknown): value is MoodEntry {
   );
 }
 
-/** Trim a note; empty or absent means no note. */
-export function normalizeNote(note: string | undefined): string | undefined {
-  if (note === undefined) return undefined;
+/** Trim a note; empty, `null`, or absent means no note. Null-safe. */
+export function normalizeNote(note: string | null | undefined): string | undefined {
+  if (note === undefined || note === null) return undefined;
   const trimmed = note.trim();
   return trimmed === '' ? undefined : trimmed;
 }

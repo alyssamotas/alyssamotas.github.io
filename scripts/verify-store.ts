@@ -93,6 +93,20 @@ check('local store persists and clears an optional weekly goal', async () => {
   assert.ok(!('weeklyGoal' in (raw[0] ?? {})), `weeklyGoal key must be absent, got ${JSON.stringify(raw[0])}`);
 });
 
+check('local store drops an invalid weekly goal instead of persisting it', async () => {
+  const storage = memoryStorage();
+  const store = createLocalStore(storage);
+  const habit = await store.addHabit({ name: 'Run', color: '#10b981' });
+  await store.updateHabit(habit.id, { weeklyGoal: 3 });
+  // invalid values are not persisted (and wouldn't be readable back anyway)
+  for (const bad of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+    await store.updateHabit(habit.id, { weeklyGoal: bad });
+    assert.equal((await store.listHabits())[0]?.weeklyGoal, undefined, `weeklyGoal ${bad}`);
+  }
+  const raw = JSON.parse(storage.getItem(HABITS_KEY) as string) as Array<Record<string, unknown>>;
+  assert.ok(!('weeklyGoal' in (raw[0] ?? {})), `weeklyGoal key must be absent, got ${JSON.stringify(raw[0])}`);
+});
+
 check('supabase store refuses reads and writes without a session', async () => {
   const store = createSupabaseStore({} as SupabaseClient, null);
   assert.equal(store.capabilities.canRead, false);

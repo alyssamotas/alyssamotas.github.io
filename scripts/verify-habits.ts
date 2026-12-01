@@ -171,6 +171,8 @@ check('completionsInLast7Days window spans month boundaries', () => {
 check('isWeeklyGoal accepts positive integers only', () => {
   assert.equal(isWeeklyGoal(1), true);
   assert.equal(isWeeklyGoal(7), true);
+  assert.equal(isWeeklyGoal(Number.MAX_SAFE_INTEGER), true);
+  assert.equal(isWeeklyGoal(Number.MAX_SAFE_INTEGER + 1), false);
   assert.equal(isWeeklyGoal(0), false);
   assert.equal(isWeeklyGoal(-1), false);
   assert.equal(isWeeklyGoal(1.5), false);
