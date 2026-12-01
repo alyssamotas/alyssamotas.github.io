@@ -54,6 +54,22 @@ import DataTools from '../components/DataTools.astro';
   >
     <p id="mood-popover-date" class="text-xs font-semibold ink-muted mb-2"></p>
     <div id="mood-popover-levels" class="flex flex-col gap-1"></div>
+    <label class="mt-3 block text-xs font-medium ink-muted" for="mood-popover-note">Note (optional)</label>
+    <input
+      type="text"
+      id="mood-popover-note"
+      class="neu-input mt-1 w-full px-2 py-1.5 text-xs"
+      placeholder="What's on your mind?"
+      maxlength="200"
+      autocomplete="off"
+    />
+    <button
+      type="button"
+      id="mood-popover-save-note"
+      class="neu-button-quiet mt-1 w-full px-2 py-1.5 text-xs text-left"
+    >
+      Save note
+    </button>
     <button
       type="button"
       id="mood-popover-clear"
@@ -69,7 +85,7 @@ import DataTools from '../components/DataTools.astro';
   import { buildHeatmap, captureHeatmapState, restoreHeatmapFocus } from '../lib/heatmap.ts';
   import { heatmapWeeks, parseDateKey, toLocalDateKey } from '../lib/habits.ts';
   import { getMoodStore, type MoodStore } from '../lib/mood-store.ts';
-  import { MOOD_LEVELS, moodDefinition, type MoodLevel } from '../lib/moods.ts';
+  import { MOOD_LEVELS, moodDefinition, type MoodEntry, type MoodLevel } from '../lib/moods.ts';
 
   const todayKey = toLocalDateKey();
 
@@ -83,9 +99,11 @@ import DataTools from '../components/DataTools.astro';
   const popoverDate = document.getElementById('mood-popover-date');
   const popoverLevels = document.getElementById('mood-popover-levels');
   const popoverClear = document.getElementById('mood-popover-clear') as HTMLButtonElement | null;
+  const popoverNote = document.getElementById('mood-popover-note') as HTMLInputElement | null;
+  const popoverSaveNote = document.getElementById('mood-popover-save-note') as HTMLButtonElement | null;
 
   let store: MoodStore | null = null;
-  let moods = new Map<string, MoodLevel>();
+  let moods = new Map<string, MoodEntry>();
   let openDate: string | null = null;
 
   function canWrite(): boolean {
@@ -140,7 +158,8 @@ import DataTools from '../components/DataTools.astro';
 
   function renderTodayPicker(): void {
     if (!todayEl) return;
-    const selected = moods.get(todayKey);
+    const today = moods.get(todayKey);
+    const selected = today?.level;
     todayEl.replaceChildren(
       ...MOOD_LEVELS.map((def) => {
         const button = levelButton(def, selected === def.level);
@@ -151,9 +170,13 @@ import DataTools from '../components/DataTools.astro';
       })
     );
     if (todayNote) {
-      todayNote.textContent = selected
-        ? `Recorded as ${moodDefinition(selected).label}.`
-        : 'No mood recorded for today yet.';
+      if (!today) {
+        todayNote.textContent = 'No mood recorded for today yet.';
+      } else {
+        const base = `Recorded as ${moodDefinition(today.level).label}.`;
+        // textContent keeps a user-written note from being parsed as markup.
+        todayNote.textContent = today.note ? `${base} Note: ${today.note}` : base;
+      }
     }
   }
 
@@ -165,14 +188,15 @@ import DataTools from '../components/DataTools.astro';
       buildHeatmap({
         columns: heatmapWeeks(todayKey),
         fillFor: (dateKey) => {
-          const level = moods.get(dateKey);
-          return level ? moodDefinition(level).color : null;
+          const entry = moods.get(dateKey);
+          return entry ? moodDefinition(entry.level).color : null;
         },
         labelFor: (dateKey) => {
-          const level = moods.get(dateKey);
-          return level
-            ? `Mood on ${dateKey}: ${moodDefinition(level).label}`
-            : `Mood on ${dateKey}: not set`;
+          const entry = moods.get(dateKey);
+          if (!entry) return `Mood on ${dateKey}: not set`;
+          // textContent/setAttribute in heatmap keeps a note from parsing as markup.
+          const base = `Mood on ${dateKey}: ${moodDefinition(entry.level).label}`;
+          return entry.note ? `${base}. Note: ${entry.note}` : base;
         },
         focusKeyPrefix: 'mood:',
         action: 'dialog',
@@ -204,23 +228,34 @@ import DataTools from '../components/DataTools.astro';
     openDate = dateKey;
 
     if (popoverDate) popoverDate.textContent = formatDay(dateKey);
+    const current = moods.get(dateKey);
     if (popoverLevels) {
-      const selected = moods.get(dateKey);
       popoverLevels.replaceChildren(
         ...MOOD_LEVELS.map((def) => {
-          const button = levelButton(def, selected === def.level);
+          const button = levelButton(def, current?.level === def.level);
           button.setAttribute('aria-label', `Set ${formatDay(dateKey)} to ${def.label}`);
-          button.addEventListener('click', () => void save(dateKey, def.level));
+          button.addEventListener('click', () => void save(dateKey, def.level, popoverNote?.value));
           return button;
         })
       );
     }
-    popoverClear?.classList.toggle('hidden', !moods.has(dateKey));
+    // Restore the saved note so reopening the picker shows it; save via a level
+    // button or "Save note". Notes are always plain text.
+    if (popoverNote) popoverNote.value = current?.note ?? '';
+    updateNoteButtons();
+    popoverClear?.classList.toggle('hidden', !current);
     popover.classList.remove('hidden');
     if (anchor) positionPopover(anchor);
     // The dialog sits after hundreds of cells in DOM order; move focus into it
     // so keyboard users do not have to tab through the whole grid to reach it.
     popoverLevels?.querySelector<HTMLButtonElement>('button')?.focus();
+  }
+
+  // "Save note" only applies to a day that already has a mood; disable
+  // when there is nothing to attach the note to.
+  function updateNoteButtons(): void {
+    const hasMood = Boolean(openDate && moods.has(openDate));
+    if (popoverSaveNote) popoverSaveNote.disabled = !hasMood || !canWrite();
   }
 
   function closePicker(restoreFocus = true): void {
@@ -242,7 +277,7 @@ import DataTools from '../components/DataTools.astro';
     }
     try {
       const entries = await store.listMoods();
-      moods = new Map(entries.map((entry) => [entry.date, entry.level]));
+      moods = new Map(entries.map((entry) => [entry.date, entry]));
       clearError();
       renderTodayPicker();
       renderHeatmap(focusDateKey ? `mood:${focusDateKey}` : null);
@@ -261,7 +296,7 @@ import DataTools from '../components/DataTools.astro';
     if (todayNote) todayNote.textContent = '';
   }
 
-  async function save(dateKey: string, level: MoodLevel): Promise<void> {
+  async function save(dateKey: string, level: MoodLevel, note?: string): Promise<void> {
     if (!store) return;
     // Rebuilding the Today picker would drop focus to <body>. Remember which
     // level button was activated so a keyboard user stays where they were.
@@ -269,13 +304,32 @@ import DataTools from '../components/DataTools.astro';
     const fromToday = Boolean(active?.closest('#mood-today'));
     const activeLevel = fromToday ? active?.dataset.level ?? null : null;
     try {
-      await store.setMood(dateKey, level);
+      // `note === undefined` (Today picker) preserves; popover passes the
+      // current input value ('' clears). Note text stays plain text.
+      await store.setMood(dateKey, level, note);
       clearError();
       closePicker(false);
       await refresh(fromToday ? null : dateKey);
       if (activeLevel) {
         todayEl?.querySelector<HTMLElement>(`[data-level="${activeLevel}"]`)?.focus();
       }
+    } catch (error) {
+      reportError(error);
+    }
+  }
+
+  // Update only the note for an already-set day; keeps the picker open.
+  async function saveNote(dateKey: string): Promise<void> {
+    if (!store) return;
+    const current = moods.get(dateKey);
+    if (!current) return;
+    try {
+      await store.setMood(dateKey, current.level, popoverNote?.value);
+      clearError();
+      await refresh(dateKey);
+      updateNoteButtons();
+      // Keep focus on the note field; refresh rebuilt the heatmap, not this input.
+      popoverNote?.focus();
     } catch (error) {
       reportError(error);
     }
@@ -292,6 +346,10 @@ import DataTools from '../components/DataTools.astro';
       reportError(error);
     }
   }
+
+  popoverSaveNote?.addEventListener('click', () => {
+    if (openDate) void saveNote(openDate);
+  });
 
   popoverClear?.addEventListener('click', () => {
     if (openDate) void clear(openDate);

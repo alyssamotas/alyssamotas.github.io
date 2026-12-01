@@ -48,8 +48,13 @@ create table if not exists public.moods (
   id         uuid primary key default gen_random_uuid(),
   date       date not null unique,
   level      smallint not null check (level between 1 and 5),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  note       text
 );
+--
+-- Mood notes are optional; nullable `note` means "no note". Re-applying this
+-- file on an existing project adds the column without touching stored rows.
+alter table public.moods add column if not exists note text;
 --
 -- ----------------------------------------------------------------------------
 -- Grants

@@ -5,8 +5,8 @@ Redivonaut is a personal site with a habit tracker that actually works offline. 
 ## What's here
 
 - `/` — short intro, what I'm building, a "now" note, and links to the projects below.
-- `/habits` — add, edit, and delete habits; one 52-week heatmap per habit; click any day to toggle it, or use the arrow keys once a cell has focus; current and longest streak per habit.
-- `/mood` — one of five ordered moods per local day, over the same 52-week heatmap. Pick today or click any past day; clearing a day removes the entry.
+- `/habits` — add, edit, and delete habits; one 52-week heatmap per habit; click any day to toggle it, or use the arrow keys once a cell has focus; current and longest streak per habit. An optional **weekly goal** (positive integer, set in Edit) shows `X/Y this week` — completions in the rolling 7 days ending today — and is absent when unset; localStorage-only, not a Supabase field.
+- `/mood` — one of five ordered moods per local day, over the same 52-week heatmap. Pick today or click any past day; clearing a day removes the entry. An optional plain-text **note** can be added per day from the picker ("Save note"), persists across picker reopens, shows in the today summary and heatmap hover label, and survives backup/restore.
 - Blog — `/blog` lists published markdown posts from `src/content/blog/`; `draft: true` hides a post.
 - Both tracker pages have export/import controls for a JSON backup of the local data.
 

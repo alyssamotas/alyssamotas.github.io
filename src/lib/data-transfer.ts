@@ -6,7 +6,7 @@
  * In Supabase mode the data lives in the account instead, so backups only
  * cover what is stored in localStorage.
  */
-import type { Completion, Habit } from './habits.ts';
+import { isWeeklyGoal, type Completion, type Habit } from './habits.ts';
 import { COMPLETIONS_KEY, HABITS_KEY, type KeyValueStorage } from './habit-store.ts';
 import { MOODS_KEY } from './mood-store.ts';
 import { isMoodEntry, type MoodEntry } from './moods.ts';
@@ -62,7 +62,9 @@ const isText = (value: unknown): value is string => typeof value === 'string';
 function isHabit(value: unknown): value is Habit {
   return (
     isRecord(value) &&
-    isText(value.id) && isText(value.name) && isText(value.color) && isText(value.created_at)
+    isText(value.id) && isText(value.name) && isText(value.color) && isText(value.created_at) &&
+    // optional weekly target; absent means no target, otherwise a positive int
+    (value.weeklyGoal === undefined || isWeeklyGoal(value.weeklyGoal))
   );
 }
 

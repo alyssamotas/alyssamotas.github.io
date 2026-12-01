@@ -5,14 +5,17 @@
 import assert from 'node:assert/strict';
 import {
   addDays,
+  completionsInLast7Days,
   computeStreaks,
   heatmapWeeks,
+  isWeeklyGoal,
   monthKeys,
   monthLabelsFor,
   parseDateKey,
   shiftMonth,
   toLocalDateKey,
   weekStartKey,
+  type Completion,
 } from '../src/lib/habits.ts';
 
 const checks: Array<{ name: string; run: () => void }> = [];
@@ -140,6 +143,44 @@ check('monthLabelsFor keeps the newest month when the 1st lands mid-week', () =>
   const decColumn = columns.findIndex((column) => column.includes('2026-12-01'));
   assert.ok(decColumn >= 0);
   assert.equal(labels[decColumn], 'Dec');
+});
+
+// Weekly goal targets: rolling 7-day window + validation.
+const c = (habitId: string, date: string): Completion => ({ id: `${habitId}:${date}`, habit_id: habitId, date, created_at: 'x' });
+
+check('completionsInLast7Days counts distinct days in a rolling 7-day window', () => {
+  const today = '2026-11-28';
+  const completions = [
+    c('h', today), c('h', addDays(today, -1)), c('h', addDays(today, -5)), c('h', addDays(today, -6)),
+    c('h', addDays(today, -6)), // duplicate day counts once
+    c('h', addDays(today, -7)), // just outside the window
+    c('h', addDays(today, 1)),  // future day
+    c('other', today),          // different habit
+  ];
+  assert.equal(completionsInLast7Days(completions, 'h', today), 4);
+  assert.equal(completionsInLast7Days(completions, 'h', addDays(today, -8)), 0); // window slides with today
+  assert.equal(completionsInLast7Days([], 'h', today), 0);
+});
+
+check('completionsInLast7Days window spans month boundaries', () => {
+  // today 2026-12-02 → window starts 2026-11-26.
+  const completions = [c('h', '2026-11-26'), c('h', '2026-11-27'), c('h', '2026-11-25')];
+  assert.equal(completionsInLast7Days(completions, 'h', '2026-12-02'), 2);
+});
+
+check('isWeeklyGoal accepts positive integers only', () => {
+  assert.equal(isWeeklyGoal(1), true);
+  assert.equal(isWeeklyGoal(7), true);
+  assert.equal(isWeeklyGoal(Number.MAX_SAFE_INTEGER), true);
+  assert.equal(isWeeklyGoal(Number.MAX_SAFE_INTEGER + 1), false);
+  assert.equal(isWeeklyGoal(0), false);
+  assert.equal(isWeeklyGoal(-1), false);
+  assert.equal(isWeeklyGoal(1.5), false);
+  assert.equal(isWeeklyGoal(NaN), false);
+  assert.equal(isWeeklyGoal(Infinity), false);
+  assert.equal(isWeeklyGoal('3'), false);
+  assert.equal(isWeeklyGoal(undefined), false);
+  assert.equal(isWeeklyGoal(null), false);
 });
 
 let failed = 0;

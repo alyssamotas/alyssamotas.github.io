@@ -10,7 +10,7 @@
  * Node process.
  */
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
-import type { Completion, Habit } from './habits.ts';
+import { isWeeklyGoal, type Completion, type Habit } from './habits.ts';
 
 export const HABITS_KEY = 'personal_website_habits';
 export const COMPLETIONS_KEY = 'personal_website_habits_completions';
@@ -27,7 +27,15 @@ export interface HabitStore {
   listHabits(): Promise<Habit[]>;
   listCompletions(): Promise<Completion[]>;
   addHabit(input: { name: string; color: string }): Promise<Habit>;
-  updateHabit(id: string, patch: { name?: string; color?: string }): Promise<void>;
+  /**
+   * `weeklyGoal` (a positive integer) sets a rolling 7-day target; pass
+   * `undefined` explicitly to clear it. Supabase mode persists `name`/`color`
+   * only; `weeklyGoal` is a localStorage feature (roadmap #30 Phase 1.2).
+   */
+  updateHabit(
+    id: string,
+    patch: { name?: string; color?: string; weeklyGoal?: number | undefined }
+  ): Promise<void>;
   deleteHabit(id: string): Promise<void>;
   toggleCompletion(habitId: string, dateKey: string): Promise<void>;
 }
@@ -81,9 +89,28 @@ export function createLocalStore(storage: KeyValueStorage | null = defaultStorag
     },
 
     async updateHabit(id, patch) {
-      const habits = readHabits().map((habit) =>
-        habit.id === id ? { ...habit, ...patch } : habit
-      );
+      const habits = readHabits().map((habit) => {
+        if (habit.id !== id) return habit;
+        const merged: Habit = { ...habit };
+        // Provided fields override; an explicit `undefined` can't blank name/color.
+        if (patch.name !== undefined) merged.name = patch.name;
+        if (patch.color !== undefined) merged.color = patch.color;
+        // weeklyGoal, explicit-key:
+        //   key absent            → preserve existing
+        //   `weeklyGoal: undefined`→ clear
+        //   valid positive integer→ set
+        //   present but invalid   → keep prior; never persist invalid
+        if ('weeklyGoal' in patch) {
+          if (patch.weeklyGoal === undefined) merged.weeklyGoal = undefined;
+          else if (isWeeklyGoal(patch.weeklyGoal)) merged.weeklyGoal = patch.weeklyGoal;
+          else merged.weeklyGoal = habit.weeklyGoal;
+        }
+        // safety net: drop anything invalid; `undefined` key dropped by JSON.
+        if (merged.weeklyGoal !== undefined && !isWeeklyGoal(merged.weeklyGoal)) {
+          merged.weeklyGoal = undefined;
+        }
+        return merged;
+      });
       writeJson(storage, HABITS_KEY, habits);
     },
 
@@ -149,7 +176,13 @@ export function createSupabaseStore(client: SupabaseClient, session: Session | n
 
     async updateHabit(id, patch) {
       requireSession();
-      const { error } = await client.from('habits').update(patch).eq('id', id);
+      // Only name/color exist in the Supabase `habits` table; `weeklyGoal` is a
+      // localStorage-only field (roadmap #30 Phase 1.2). Forwarding it would
+      // make PostgREST reject the whole update.
+      const update: { name?: string; color?: string } = {};
+      if (patch.name !== undefined) update.name = patch.name;
+      if (patch.color !== undefined) update.color = patch.color;
+      const { error } = await client.from('habits').update(update).eq('id', id);
       if (error) throw error;
     },
 

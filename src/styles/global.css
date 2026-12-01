@@ -467,6 +467,37 @@
     opacity: 0;
   }
 
+  /* Styled heatmap tooltip: floating, fades + rises in. */
+  .heatmap-tooltip {
+    position: fixed;
+    z-index: 70;
+    max-width: 18rem;
+    padding: 0.4rem 0.6rem;
+    background-color: var(--surface-raised);
+    color: var(--ink);
+    border: 1px solid var(--hairline);
+    border-radius: 0.5rem;
+    box-shadow: var(--shadow-raised);
+    font-size: 0.75rem;
+    line-height: 1.35;
+    white-space: normal;
+    overflow-wrap: break-word;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(4px) scale(0.98);
+    transform-origin: bottom center;
+    transition:
+      opacity 140ms ease,
+      transform 140ms ease,
+      visibility 140ms ease;
+  }
+  .heatmap-tooltip.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0) scale(1);
+  }
+
   /* Day picker anchored to a heatmap cell. */
   .mood-popover {
     position: fixed;

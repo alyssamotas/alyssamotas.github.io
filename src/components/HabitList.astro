@@ -37,7 +37,7 @@
     restoreHeatmapFocus,
     type HeatmapState,
   } from '../lib/heatmap.ts';
-  import { computeStreaks, heatmapWeeks, toLocalDateKey } from '../lib/habits.ts';
+  import { computeStreaks, completionsInLast7Days, heatmapWeeks, isWeeklyGoal, toLocalDateKey } from '../lib/habits.ts';
   import type { Completion, Habit } from '../lib/habits.ts';
   import { buildColorPicker } from '../lib/color-picker.ts';
 
@@ -89,6 +89,12 @@
 
   function canWrite(): boolean {
     return store?.capabilities.canWrite ?? false;
+  }
+
+  // Weekly targets are a localStorage-only feature; Supabase `habits` has no
+  // `weeklyGoal` column, so don't offer it (or render `X/Y`) in Supabase mode.
+  function isLocalMode(): boolean {
+    return store?.capabilities.mode !== 'supabase';
   }
 
   function habitCompletions(habitId: string): Completion[] {
@@ -169,6 +175,15 @@
     const streakText = make('span', 'text-xs ink-muted whitespace-nowrap');
     streakText.textContent = `${streaks.current} day streak · best ${streaks.longest}`;
 
+    // Optional per-habit weekly target: shown only when weeklyGoal is set.
+    // LocalStorage-only; hidden in Supabase mode.
+    let goalText: HTMLElement | null = null;
+    if (isLocalMode() && isWeeklyGoal(habit.weeklyGoal)) {
+      const done = completionsInLast7Days(completions, habit.id, todayKey);
+      goalText = make('span', 'text-xs ink-muted whitespace-nowrap');
+      goalText.textContent = `${done}/${habit.weeklyGoal} this week`;
+    }
+
     const actions = make('div', 'habit-actions');
     const menu = make('div', 'habit-actions__menu');
     const editButton = make('button', 'habit-action');
@@ -227,7 +242,7 @@
     });
 
     actions.append(cog, menu);
-    header.append(identity, streakText, actions);
+    header.append(identity, streakText, ...(goalText ? [goalText] : []), actions);
 
     const done = new Set(habitCompletions(habit.id).map((completion) => completion.date));
     const heatmap = buildHeatmap({
@@ -262,6 +277,17 @@
 
     const colorPicker = buildColorPicker(habit.color);
 
+    // Optional rolling 7-day target; blank means no target.
+    const goalInput = make('input', 'neu-input w-full px-3 py-2 text-sm');
+    goalInput.type = 'number';
+    goalInput.min = '1';
+    goalInput.step = '1';
+    goalInput.inputMode = 'numeric';
+    goalInput.autocomplete = 'off';
+    goalInput.placeholder = 'No weekly target';
+    goalInput.setAttribute('aria-label', 'Weekly goal (times per week)');
+    if (isWeeklyGoal(habit.weeklyGoal)) goalInput.value = String(habit.weeklyGoal);
+
     const actions = make('div', 'flex items-center gap-2');
     const save = make('button', 'neu-button px-3 py-1.5 text-xs font-medium');
     save.type = 'submit';
@@ -276,7 +302,8 @@
     });
 
     actions.append(save, cancel);
-    form.append(nameInput, colorPicker.element, actions);
+    // Weekly target only offered in localStorage mode.
+    form.append(nameInput, colorPicker.element, ...(isLocalMode() ? [goalInput] : []), actions);
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -284,7 +311,16 @@
       const nextName = nameInput.value.trim();
       if (!nextName) return;
       try {
-        await store.updateHabit(habit.id, { name: nextName, color: colorPicker.input.value });
+        // Blank/invalid target clears it; valid positive integer sets it.
+        const rawGoal = isLocalMode() ? goalInput.value.trim() : '';
+        const parsedGoal = rawGoal === '' ? undefined : Number(rawGoal);
+        // LocalStorage-only; Supabase adapter ignores `weeklyGoal` regardless.
+        const weeklyGoal = isLocalMode() && isWeeklyGoal(parsedGoal) ? parsedGoal : undefined;
+        await store.updateHabit(habit.id, {
+          name: nextName,
+          color: colorPicker.input.value,
+          weeklyGoal,
+        });
         editingId = null;
         clearError();
         await refresh();

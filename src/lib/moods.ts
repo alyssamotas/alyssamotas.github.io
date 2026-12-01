@@ -13,6 +13,8 @@ export interface MoodEntry {
   date: string;
   level: MoodLevel;
   created_at: string;
+  /** Optional free-text note for the day. Trimmed; absent when empty. */
+  note?: string;
 }
 
 export interface MoodLevelDefinition {
@@ -48,8 +50,35 @@ export function isMoodEntry(value: unknown): value is MoodEntry {
     typeof entry.date === 'string' &&
     /^\d{4}-\d{2}-\d{2}$/.test(entry.date) &&
     typeof entry.level === 'number' &&
-    isMoodLevel(entry.level)
+    isMoodLevel(entry.level) &&
+    // Optional note. Storage is user-writable (localStorage) and a nullable
+    // database column yields `null`, so both are tolerated here and cleaned
+    // up by normalizeMoodEntry(); any other type marks the row malformed.
+    (entry.note === undefined || entry.note === null || typeof entry.note === 'string')
   );
+}
+
+/** Trim a note; empty, `null`, or absent means no note. Null-safe. */
+export function normalizeNote(note: string | null | undefined): string | undefined {
+  if (note === undefined || note === null) return undefined;
+  const trimmed = note.trim();
+  return trimmed === '' ? undefined : trimmed;
+}
+
+/**
+ * Canonical shape for a stored entry: only the known fields, `note` present
+ * only as a trimmed non-empty string. Input is already validated by
+ * isMoodEntry(); this strips `note: null` from nullable sources.
+ */
+export function normalizeMoodEntry(entry: MoodEntry): MoodEntry {
+  const note = typeof entry.note === 'string' ? normalizeNote(entry.note) : undefined;
+  const base: MoodEntry = {
+    id: entry.id,
+    date: entry.date,
+    level: entry.level,
+    created_at: entry.created_at,
+  };
+  return note ? { ...base, note } : base;
 }
 
 export function moodDefinition(level: MoodLevel): MoodLevelDefinition {

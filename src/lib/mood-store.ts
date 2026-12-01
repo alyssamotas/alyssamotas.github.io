@@ -11,7 +11,14 @@
  * lazily by getMoodStore().
  */
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
-import { isMoodEntry, isMoodLevel, type MoodEntry, type MoodLevel } from './moods.ts';
+import {
+  isMoodEntry,
+  isMoodLevel,
+  normalizeMoodEntry,
+  normalizeNote,
+  type MoodEntry,
+  type MoodLevel,
+} from './moods.ts';
 import type { KeyValueStorage, StoreCapabilities } from './habit-store.ts';
 
 export const MOODS_KEY = 'personal_website_moods';
@@ -20,7 +27,13 @@ export interface MoodStore {
   readonly capabilities: StoreCapabilities;
   listMoods(): Promise<MoodEntry[]>;
   getMood(dateKey: string): Promise<MoodEntry | null>;
-  setMood(dateKey: string, level: MoodLevel): Promise<void>;
+  /**
+   * Set one day's mood. `note` is a trimmed optional free-text note:
+   * omit it to preserve any existing note, pass an empty string to clear it,
+   * or pass text to set it. Changing the level never silently drops a note
+   * unless `note` is explicitly provided.
+   */
+  setMood(dateKey: string, level: MoodLevel, note?: string): Promise<void>;
   clearMood(dateKey: string): Promise<void>;
 }
 
@@ -35,7 +48,9 @@ function readMoods(storage: KeyValueStorage | null): MoodEntry[] {
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     // Drop rows that do not match the domain shape instead of trusting the cast.
-    return Array.isArray(parsed) ? parsed.filter(isMoodEntry) : [];
+    return Array.isArray(parsed)
+      ? parsed.filter(isMoodEntry).map(normalizeMoodEntry)
+      : [];
   } catch {
     return [];
   }
@@ -60,13 +75,23 @@ export function createLocalMoodStore(storage: KeyValueStorage | null = defaultSt
       return readMoods(storage).find((entry) => entry.date === dateKey) ?? null;
     },
 
-    async setMood(dateKey, level) {
+    async setMood(dateKey, level, note) {
       if (!isMoodLevel(level)) throw new Error('Unknown mood level.');
       const moods = readMoods(storage);
       const existing = moods.find((entry) => entry.date === dateKey);
+      // `note === undefined` preserves; an explicit value (even '') replaces.
+      const nextNote =
+        note === undefined ? existing?.note : normalizeNote(note);
+      const entry: MoodEntry = {
+        id: existing?.id ?? crypto.randomUUID(),
+        date: dateKey,
+        level,
+        created_at: existing?.created_at ?? nowIso(),
+        ...(nextNote ? { note: nextNote } : {}),
+      };
       const next = existing
-        ? moods.map((entry) => (entry.date === dateKey ? { ...entry, level } : entry))
-        : [...moods, { id: crypto.randomUUID(), date: dateKey, level, created_at: nowIso() }];
+        ? moods.map((candidate) => (candidate.date === dateKey ? entry : candidate))
+        : [...moods, entry];
       writeMoods(storage, next);
     },
 
@@ -94,7 +119,7 @@ export function createSupabaseMoodStore(client: SupabaseClient, session: Session
       if (!signedIn) return [];
       const { data, error } = await client.from('moods').select('*').order('date');
       if (error) throw error;
-      return (data ?? []).filter(isMoodEntry);
+      return (data ?? []).filter(isMoodEntry).map(normalizeMoodEntry);
     },
 
     async getMood(dateKey) {
@@ -105,14 +130,20 @@ export function createSupabaseMoodStore(client: SupabaseClient, session: Session
         .eq('date', dateKey)
         .maybeSingle();
       if (error) throw error;
-      return isMoodEntry(data) ? data : null;
+      return isMoodEntry(data) ? normalizeMoodEntry(data) : null;
     },
 
-    async setMood(dateKey, level) {
+    async setMood(dateKey, level, note) {
       requireSession();
-      const { error } = await client
-        .from('moods')
-        .upsert({ date: dateKey, level }, { onConflict: 'date' });
+      // `note === undefined` preserves (column omitted); an explicit value
+      // replaces, with `null` clearing it. Requires the nullable `note`
+      // column from supabase/schema.sql.
+      const payload: { date: string; level: MoodLevel; note?: string | null } = {
+        date: dateKey,
+        level,
+      };
+      if (note !== undefined) payload.note = normalizeNote(note) ?? null;
+      const { error } = await client.from('moods').upsert(payload, { onConflict: 'date' });
       if (error) throw error;
     },
 
